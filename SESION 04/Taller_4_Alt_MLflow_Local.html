@@ -1,0 +1,1616 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Taller 4: MLflow Local — Experiment Tracking y Model Registry en VS Code</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #00D4AA;
+            --secondary: #1C7293;
+            --accent: #F96167;
+            --bg: #0a0e17;
+            --card: #131a2b;
+            --text: #e0e0e0;
+            --text-light: #a0a0a0;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            line-height: 1.6;
+        }
+
+        .container {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            width: 280px;
+            background-color: var(--card);
+            padding: 20px;
+            position: sticky;
+            top: 0;
+            height: 100vh;
+            overflow-y: auto;
+            border-right: 1px solid rgba(0, 212, 170, 0.2);
+        }
+
+        .sidebar-header {
+            font-size: 18px;
+            font-weight: 700;
+            color: var(--primary);
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .sidebar-header::before {
+            content: "📊";
+            font-size: 20px;
+        }
+
+        .progress-container {
+            margin-bottom: 25px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid rgba(0, 212, 170, 0.1);
+        }
+
+        .progress-label {
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+            color: var(--text-light);
+            margin-bottom: 8px;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 6px;
+            background-color: rgba(0, 212, 170, 0.1);
+            border-radius: 3px;
+            overflow: hidden;
+            margin-bottom: 8px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background-color: var(--primary);
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        .progress-text {
+            font-size: 11px;
+            color: var(--text-light);
+        }
+
+        .nav-section {
+            margin-bottom: 15px;
+        }
+
+        .nav-section-title {
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            color: var(--text-light);
+            margin-bottom: 8px;
+            padding-left: 8px;
+        }
+
+        .nav-item {
+            padding: 10px 12px;
+            margin-bottom: 4px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 13px;
+            border-left: 3px solid transparent;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .nav-item:hover {
+            background-color: rgba(0, 212, 170, 0.1);
+            color: var(--primary);
+        }
+
+        .nav-item.active {
+            background-color: rgba(0, 212, 170, 0.2);
+            color: var(--primary);
+            border-left-color: var(--primary);
+            font-weight: 600;
+        }
+
+        .nav-item-checkbox {
+            width: 16px;
+            height: 16px;
+            border: 2px solid var(--text-light);
+            border-radius: 3px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            transition: all 0.3s ease;
+        }
+
+        .nav-item.completed .nav-item-checkbox {
+            background-color: var(--primary);
+            border-color: var(--primary);
+        }
+
+        .nav-item.completed .nav-item-checkbox::after {
+            content: "✓";
+            color: var(--bg);
+            font-weight: bold;
+            font-size: 12px;
+        }
+
+        .nav-item.completed {
+            opacity: 0.6;
+        }
+
+        /* Main Content */
+        .main-content {
+            flex: 1;
+            padding: 40px;
+            overflow-y: auto;
+        }
+
+        .header {
+            margin-bottom: 40px;
+        }
+
+        .header h1 {
+            font-size: 36px;
+            font-weight: 700;
+            margin-bottom: 10px;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .header p {
+            font-size: 16px;
+            color: var(--text-light);
+        }
+
+        .section {
+            display: none;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .section.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .section-title {
+            font-size: 28px;
+            font-weight: 700;
+            margin-bottom: 20px;
+            color: var(--primary);
+        }
+
+        .section-subtitle {
+            font-size: 18px;
+            font-weight: 600;
+            margin-top: 30px;
+            margin-bottom: 15px;
+            color: var(--secondary);
+        }
+
+        .code-block {
+            background-color: var(--bg);
+            border: 1px solid rgba(0, 212, 170, 0.2);
+            border-radius: 8px;
+            padding: 16px;
+            margin: 20px 0;
+            position: relative;
+            overflow-x: auto;
+        }
+
+        .code-block code {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 13px;
+            color: var(--text);
+            line-height: 1.5;
+            display: block;
+            white-space: pre;
+        }
+
+        .code-block-header {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-light);
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            padding: 0 16px;
+            margin: -16px -16px 10px -16px;
+            padding-top: 16px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid rgba(0, 212, 170, 0.1);
+        }
+
+        .copy-button {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background-color: var(--primary);
+            color: var(--bg);
+            border: none;
+            padding: 6px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            font-family: 'Inter', sans-serif;
+        }
+
+        .copy-button:hover {
+            background-color: var(--secondary);
+            transform: translateY(-2px);
+        }
+
+        .copy-button.copied {
+            background-color: #4ade80;
+        }
+
+        .text-block {
+            margin: 20px 0;
+            padding: 16px;
+            background-color: var(--card);
+            border-left: 3px solid var(--secondary);
+            border-radius: 6px;
+            line-height: 1.8;
+        }
+
+        .text-block strong {
+            color: var(--primary);
+        }
+
+        .highlight {
+            background-color: rgba(0, 212, 170, 0.1);
+            padding: 2px 6px;
+            border-radius: 3px;
+            color: var(--primary);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 13px;
+        }
+
+        .steps-list {
+            list-style: none;
+            counter-reset: step-counter;
+            margin: 20px 0;
+        }
+
+        .steps-list li {
+            counter-increment: step-counter;
+            padding: 15px 20px;
+            margin-bottom: 10px;
+            background-color: var(--card);
+            border-radius: 6px;
+            border-left: 3px solid var(--primary);
+        }
+
+        .steps-list li::before {
+            content: counter(step-counter);
+            display: inline-block;
+            width: 24px;
+            height: 24px;
+            background-color: var(--primary);
+            color: var(--bg);
+            border-radius: 50%;
+            text-align: center;
+            line-height: 24px;
+            font-weight: 600;
+            margin-right: 10px;
+            font-size: 12px;
+        }
+
+        .quiz-box {
+            background-color: rgba(249, 97, 103, 0.1);
+            border: 1px solid var(--accent);
+            border-radius: 8px;
+            padding: 20px;
+            margin: 25px 0;
+            margin-top: 40px;
+            padding-top: 40px;
+            position: relative;
+        }
+
+        .quiz-box::before {
+            content: "🎯 QUIZ";
+            position: absolute;
+            top: 10px;
+            left: 20px;
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--accent);
+            text-transform: uppercase;
+        }
+
+        .quiz-box.hidden {
+            display: none;
+        }
+
+        .quiz-question {
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--text);
+            margin-bottom: 15px;
+        }
+
+        .quiz-options {
+            list-style: none;
+            margin-bottom: 15px;
+        }
+
+        .quiz-option {
+            padding: 10px 15px;
+            margin-bottom: 8px;
+            background-color: var(--bg);
+            border: 1px solid rgba(0, 212, 170, 0.2);
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .quiz-option:hover {
+            background-color: rgba(0, 212, 170, 0.1);
+            border-color: var(--primary);
+        }
+
+        .quiz-option input[type="radio"] {
+            cursor: pointer;
+            accent-color: var(--primary);
+        }
+
+        .quiz-option label {
+            cursor: pointer;
+            flex: 1;
+        }
+
+        .quiz-submit {
+            background-color: var(--accent);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: 600;
+            font-family: 'Inter', sans-serif;
+            transition: all 0.3s ease;
+        }
+
+        .quiz-submit:hover {
+            background-color: #ff4455;
+            transform: translateY(-2px);
+        }
+
+        .quiz-result {
+            margin-top: 15px;
+            padding: 12px 15px;
+            border-radius: 4px;
+            font-weight: 600;
+            display: none;
+        }
+
+        .quiz-result.correct {
+            background-color: rgba(74, 222, 128, 0.2);
+            color: #4ade80;
+            border: 1px solid #4ade80;
+        }
+
+        .quiz-result.incorrect {
+            background-color: rgba(249, 97, 103, 0.2);
+            color: var(--accent);
+            border: 1px solid var(--accent);
+        }
+
+        .info-box {
+            background-color: rgba(28, 114, 147, 0.1);
+            border: 1px solid var(--secondary);
+            border-radius: 8px;
+            padding: 16px;
+            margin: 20px 0;
+            display: flex;
+            gap: 12px;
+        }
+
+        .info-box::before {
+            content: "ℹ️";
+            font-size: 20px;
+            flex-shrink: 0;
+        }
+
+        .warning-box {
+            background-color: rgba(249, 97, 103, 0.05);
+            border: 1px solid rgba(249, 97, 103, 0.3);
+            border-radius: 8px;
+            padding: 16px;
+            margin: 20px 0;
+            display: flex;
+            gap: 12px;
+        }
+
+        .warning-box::before {
+            content: "⚠️";
+            font-size: 20px;
+            flex-shrink: 0;
+        }
+
+        .success-box {
+            background-color: rgba(74, 222, 128, 0.05);
+            border: 1px solid rgba(74, 222, 128, 0.3);
+            border-radius: 8px;
+            padding: 16px;
+            margin: 20px 0;
+            display: flex;
+            gap: 12px;
+        }
+
+        .success-box::before {
+            content: "✓";
+            font-size: 20px;
+            flex-shrink: 0;
+            color: #4ade80;
+            font-weight: bold;
+        }
+
+        .footer {
+            text-align: center;
+            padding: 30px;
+            margin-top: 50px;
+            border-top: 1px solid rgba(0, 212, 170, 0.1);
+            color: var(--text-light);
+            font-size: 12px;
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: var(--card);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--primary);
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--secondary);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Sidebar -->
+        <div class="sidebar">
+            <div class="sidebar-header">Workshop MLflow</div>
+
+            <div class="progress-container">
+                <div class="progress-label">Progreso General</div>
+                <div class="progress-bar">
+                    <div class="progress-fill" id="progressFill"></div>
+                </div>
+                <div class="progress-text"><span id="progressText">0</span>/9 completado</div>
+            </div>
+
+            <div class="nav-section">
+                <div class="nav-section-title">Pasos</div>
+                <div class="nav-item active" onclick="switchSection(0)">
+                    <div class="nav-item-checkbox"></div>
+                    <span>Intro & Setup</span>
+                </div>
+                <div class="nav-item" onclick="switchSection(1)">
+                    <div class="nav-item-checkbox"></div>
+                    <span>MLflow Server</span>
+                </div>
+                <div class="nav-item" onclick="switchSection(2)">
+                    <div class="nav-item-checkbox"></div>
+                    <span>Baseline</span>
+                </div>
+                <div class="nav-item" onclick="switchSection(3)">
+                    <div class="nav-item-checkbox"></div>
+                    <span>Artefactos</span>
+                </div>
+                <div class="nav-item" onclick="switchSection(4)">
+                    <div class="nav-item-checkbox"></div>
+                    <span>Comparar Modelos</span>
+                </div>
+                <div class="nav-item" onclick="switchSection(5)">
+                    <div class="nav-item-checkbox"></div>
+                    <span>Buscar Best</span>
+                </div>
+                <div class="nav-item" onclick="switchSection(6)">
+                    <div class="nav-item-checkbox"></div>
+                    <span>Model Registry</span>
+                </div>
+                <div class="nav-item" onclick="switchSection(7)">
+                    <div class="nav-item-checkbox"></div>
+                    <span>Load & Serve</span>
+                </div>
+                <div class="nav-item" onclick="switchSection(8)">
+                    <div class="nav-item-checkbox"></div>
+                    <span>Autolog</span>
+                </div>
+                <div class="nav-item" onclick="switchSection(9)">
+                    <div class="nav-item-checkbox"></div>
+                    <span>Verificar API</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="main-content">
+            <div class="header">
+                <h1>MLflow Local: Experiment Tracking y Model Registry</h1>
+                <p>Aprende a trackear experimentos, loguear artefactos, comparar modelos y usar el Model Registry — todo corriendo localmente en VS Code</p>
+            </div>
+
+            <!-- Intro Section -->
+            <div class="section active" id="section-0">
+                <div class="section-title">Intro & Setup</div>
+                <p class="text-block">
+                    En este taller práctico, aprenderás a usar <strong>MLflow</strong> como sistema de <strong>experiment tracking</strong> y <strong>model registry</strong>, ejecutando el servidor MLflow localmente en tu máquina.
+                </p>
+
+                <div class="section-subtitle">¿Qué es MLflow?</div>
+                <ul class="steps-list">
+                    <li><strong>Tracking:</strong> Loguea parámetros, métricas y artefactos de tus experimentos.</li>
+                    <li><strong>Model Registry:</strong> Centraliza tus modelos con versionado y transiciones (Staging → Production).</li>
+                    <li><strong>Runs:</strong> Cada entrenamiento es una "run" con su propio ID y configuración.</li>
+                    <li><strong>Experiments:</strong> Agrupa runs relacionados bajo un mismo experimento.</li>
+                </ul>
+
+                <div class="info-box">
+                    En este taller, el servidor MLflow corre localmente en <span class="highlight">http://localhost:5000</span>
+                </div>
+
+                <div class="section-subtitle">Requisitos</div>
+                <ul class="steps-list">
+                    <li>Python 3.8+</li>
+                    <li>VS Code (o IDE de preferencia)</li>
+                    <li><span class="highlight">mlflow</span>, <span class="highlight">scikit-learn</span>, <span class="highlight">xgboost</span>, <span class="highlight">pandas</span>, <span class="highlight">matplotlib</span></li>
+                </ul>
+
+                <div class="info-box">
+                    Instala: <span class="highlight">pip install mlflow scikit-learn xgboost pandas matplotlib</span>
+                </div>
+
+                <button class="copy-button" onclick="copyCode('pip install mlflow scikit-learn xgboost pandas matplotlib')">Copy Install</button>
+
+                <div class="success-box">
+                    ¡Listo! Pasemos al Paso 1: Iniciar el servidor MLflow.
+                </div>
+            </div>
+
+            <!-- Paso 1: MLflow Server -->
+            <div class="section" id="section-1">
+                <div class="section-title">Paso 1: Iniciar MLflow Server Local</div>
+                <p class="text-block">
+                    El servidor MLflow es un servicio web que expone una UI y una API REST para trackear experimentos. Correrá en <span class="highlight">localhost:5000</span>.
+                </p>
+
+                <div class="section-subtitle">Comando para iniciar</div>
+                <div class="code-block">
+                    <code>mlflow server --host 127.0.0.1 --port 5000</code>
+                    <button class="copy-button" onclick="copyCode('mlflow server --host 127.0.0.1 --port 5000')">Copy</button>
+                </div>
+
+                <div class="warning-box">
+                    Ejecuta este comando en una terminal separada de VS Code. Mantén esta terminal abierta mientras trabajes.
+                </div>
+
+                <div class="section-subtitle">¿Qué hace?</div>
+                <ul class="steps-list">
+                    <li><strong>--host 127.0.0.1:</strong> Escucha en localhost (solo acceso local).</li>
+                    <li><strong>--port 5000:</strong> Usa el puerto 5000.</li>
+                    <li>Crea una carpeta <span class="highlight">mlruns/</span> para almacenar los experimentos.</li>
+                </ul>
+
+                <div class="section-subtitle">Acceder a la UI</div>
+                <p class="text-block">
+                    Una vez que el servidor esté corriendo, abre en tu navegador:
+                </p>
+                <div class="code-block">
+                    <code>http://localhost:5000</code>
+                    <button class="copy-button" onclick="copyCode('http://localhost:5000')">Copy</button>
+                </div>
+
+                <div class="info-box">
+                    Verás la interfaz MLflow con secciones: <strong>Experiments</strong>, <strong>Runs</strong>, <strong>Model Registry</strong>, etc.
+                </div>
+
+                <div class="section-subtitle">Entender la UI</div>
+                <ul class="steps-list">
+                    <li><strong>Experiments Tab:</strong> Lista de experimentos (ej: "credit-risk").</li>
+                    <li><strong>Runs Tab:</strong> Entrenamientos dentro de un experimento.</li>
+                    <li><strong>Metrics:</strong> Gráficas de métricas (AUC, F1, etc.) a lo largo de los entrenamientos.</li>
+                    <li><strong>Artifacts:</strong> Archivos guardados (modelos, gráficas, JSON).</li>
+                    <li><strong>Model Registry:</strong> Modelos registrados con versiones y etapas.</li>
+                </ul>
+
+                <div class="success-box">
+                    Servidor corriendo. ¡Pasamos al Paso 2: Crear nuestro primer experimento!
+                </div>
+            </div>
+
+            <!-- Paso 2: Baseline -->
+            <div class="section" id="section-2">
+                <div class="section-title">Paso 2: Primer Experimento — Logistic Regression</div>
+                <p class="text-block">
+                    Entrenaremos un modelo de <strong>Logistic Regression</strong> como baseline. Loguearemos parámetros, métricas y el modelo.
+                </p>
+
+                <div class="section-subtitle">Crear archivo: experiments/01_baseline.py</div>
+                <div class="code-block">
+                    <div class="code-block-header">experiments/01_baseline.py</div>
+                    <code>import mlflow
+from sklearn.linear_model import LogisticRegression
+import pandas as pd
+from sklearn.model_selection import train_test_split
+from sklearn.metrics import roc_auc_score, f1_score, precision_score, recall_score
+
+mlflow.set_tracking_uri("http://localhost:5000")
+mlflow.set_experiment("credit-risk")
+
+df = pd.read_csv("credit_risk_dataset.csv")
+X = pd.get_dummies(df.drop("default", axis=1))
+y = df["default"]
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
+
+with mlflow.start_run(run_name="baseline-logistic"):
+    mlflow.log_param("algorithm", "logistic_regression")
+    mlflow.log_param("C", 1.0)
+    mlflow.log_param("max_iter", 100)
+
+    model = LogisticRegression(C=1.0, max_iter=100)
+    model.fit(X_train, y_train)
+
+    y_pred = model.predict(X_test)
+    y_prob = model.predict_proba(X_test)[:, 1]
+
+    mlflow.log_metric("auc_roc", roc_auc_score(y_test, y_prob))
+    mlflow.log_metric("f1_score", f1_score(y_test, y_pred))
+    mlflow.log_metric("precision", precision_score(y_test, y_pred))
+    mlflow.log_metric("recall", recall_score(y_test, y_pred))
+
+    mlflow.sklearn.log_model(model, "model")
+
+    # Guardar feature names para serving
+    import os, joblib
+    os.makedirs("model", exist_ok=True)
+    joblib.dump(list(X.columns), "model/feature_names.pkl")
+
+    print(f"AUC: {roc_auc_score(y_test, y_prob):.4f}")
+    print(f"Run ID: {mlflow.active_run().info.run_id}")</code>
+                    <button class="copy-button" onclick="copyCode(`import mlflow
+from sklearn.linear_model import LogisticRegression
+import pandas as pd
+from sklearn.model_selection import train_test_split
+from sklearn.metrics import roc_auc_score, f1_score, precision_score, recall_score
+
+mlflow.set_tracking_uri("http://localhost:5000")
+mlflow.set_experiment("credit-risk")
+
+df = pd.read_csv("credit_risk_dataset.csv")
+X = pd.get_dummies(df.drop("default", axis=1))
+y = df["default"]
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
+
+with mlflow.start_run(run_name="baseline-logistic"):
+    mlflow.log_param("algorithm", "logistic_regression")
+    mlflow.log_param("C", 1.0)
+    mlflow.log_param("max_iter", 100)
+
+    model = LogisticRegression(C=1.0, max_iter=100)
+    model.fit(X_train, y_train)
+
+    y_pred = model.predict(X_test)
+    y_prob = model.predict_proba(X_test)[:, 1]
+
+    mlflow.log_metric("auc_roc", roc_auc_score(y_test, y_prob))
+    mlflow.log_metric("f1_score", f1_score(y_test, y_pred))
+    mlflow.log_metric("precision", precision_score(y_test, y_pred))
+    mlflow.log_metric("recall", recall_score(y_test, y_pred))
+
+    mlflow.sklearn.log_model(model, "model")
+
+    # Guardar feature names para serving
+    import os, joblib
+    os.makedirs("model", exist_ok=True)
+    joblib.dump(list(X.columns), "model/feature_names.pkl")
+
+    print(f"AUC: {roc_auc_score(y_test, y_prob):.4f}")
+    print(f"Run ID: {mlflow.active_run().info.run_id}")`)">Copy</button>
+                </div>
+
+                <div class="section-subtitle">Explicación del código</div>
+                <ul class="steps-list">
+                    <li><span class="highlight">mlflow.set_tracking_uri()</span>: Conecta con el servidor MLflow.</li>
+                    <li><span class="highlight">mlflow.set_experiment()</span>: Crea o usa el experimento "credit-risk".</li>
+                    <li><span class="highlight">mlflow.start_run()</span>: Inicia una nueva run dentro del experimento.</li>
+                    <li><span class="highlight">mlflow.log_param()</span>: Logea parámetros (configuración del modelo).</li>
+                    <li><span class="highlight">mlflow.log_metric()</span>: Logea métricas de desempeño.</li>
+                    <li><span class="highlight">mlflow.sklearn.log_model()</span>: Guarda el modelo entrenado.</li>
+                </ul>
+
+                <div class="section-subtitle">Ejecutar</div>
+                <div class="code-block">
+                    <code>cd experiments
+python 01_baseline.py</code>
+                    <button class="copy-button" onclick="copyCode('cd experiments\npython 01_baseline.py')">Copy</button>
+                </div>
+
+                <div class="success-box">
+                    Al terminar, verás un Run ID impreso. ¡Ve a MLflow UI y verás el experimento y la run con métricas!
+                </div>
+
+                <div class="quiz-box" id="quiz-3">
+                    <div class="quiz-question">¿Cuál es la diferencia entre log_param y log_metric?</div>
+                    <ul class="quiz-options">
+                        <li>
+                            <input type="radio" name="q3" id="q3-a" value="a">
+                            <label for="q3-a">log_param logea configuración (hiperparámetros), log_metric logea resultados (métricas de desempeño)</label>
+                        </li>
+                        <li>
+                            <input type="radio" name="q3" id="q3-b" value="b">
+                            <label for="q3-b">No hay diferencia, son sinónimos</label>
+                        </li>
+                        <li>
+                            <input type="radio" name="q3" id="q3-c" value="c">
+                            <label for="q3-c">log_param es para modelos, log_metric es para datos</label>
+                        </li>
+                    </ul>
+                    <button class="quiz-submit" onclick="submitQuiz('q3', 'a')">Verificar</button>
+                    <div class="quiz-result" id="result-q3"></div>
+                </div>
+            </div>
+
+            <!-- Paso 3: Artefactos -->
+            <div class="section" id="section-3">
+                <div class="section-title">Paso 3: Logging de Artefactos — Gráficos y Métricas</div>
+                <p class="text-block">
+                    Los <strong>artefactos</strong> son archivos que guardas en MLflow: gráficas, modelos, JSON, etc. Muy útil para documentar el análisis.
+                </p>
+
+                <div class="section-subtitle">Crear archivo: experiments/02_with_artifacts.py</div>
+                <div class="code-block">
+                    <div class="code-block-header">experiments/02_with_artifacts.py</div>
+                    <code>import mlflow
+import matplotlib.pyplot as plt
+from sklearn.metrics import confusion_matrix, ConfusionMatrixDisplay, roc_curve
+from sklearn.linear_model import LogisticRegression
+import pandas as pd
+from sklearn.model_selection import train_test_split
+from sklearn.metrics import roc_auc_score, f1_score, precision_score, recall_score
+import json
+
+mlflow.set_tracking_uri("http://localhost:5000")
+mlflow.set_experiment("credit-risk")
+
+df = pd.read_csv("credit_risk_dataset.csv")
+X = pd.get_dummies(df.drop("default", axis=1))
+y = df["default"]
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
+
+with mlflow.start_run(run_name="logistic-with-artifacts"):
+    mlflow.log_param("algorithm", "logistic_regression")
+    mlflow.log_param("C", 1.0)
+    mlflow.log_param("max_iter", 100)
+
+    model = LogisticRegression(C=1.0, max_iter=100)
+    model.fit(X_train, y_train)
+
+    y_pred = model.predict(X_test)
+    y_prob = model.predict_proba(X_test)[:, 1]
+
+    mlflow.log_metric("auc_roc", roc_auc_score(y_test, y_prob))
+    mlflow.log_metric("f1_score", f1_score(y_test, y_pred))
+    mlflow.log_metric("precision", precision_score(y_test, y_pred))
+    mlflow.log_metric("recall", recall_score(y_test, y_pred))
+
+    # Confusion Matrix
+    cm = confusion_matrix(y_test, y_pred)
+    fig, ax = plt.subplots(figsize=(6, 5))
+    ConfusionMatrixDisplay(cm).plot(ax=ax)
+    plt.title("Confusion Matrix")
+    plt.tight_layout()
+    mlflow.log_figure(fig, "confusion_matrix.png")
+    plt.close()
+
+    # ROC Curve
+    fpr, tpr, _ = roc_curve(y_test, y_prob)
+    fig, ax = plt.subplots(figsize=(6, 5))
+    ax.plot(fpr, tpr, label=f"AUC = {roc_auc_score(y_test, y_prob):.4f}")
+    ax.plot([0, 1], [0, 1], "k--")
+    ax.set_xlabel("FPR"); ax.set_ylabel("TPR"); ax.set_title("ROC Curve"); ax.legend()
+    mlflow.log_figure(fig, "roc_curve.png")
+    plt.close()
+
+    # Feature importance as JSON
+    importance = dict(zip([f"f{i}" for i in range(10)], model.coef_[0].tolist()))
+    with open("feature_importance.json", "w") as f:
+        json.dump(importance, f, indent=2)
+    mlflow.log_artifact("feature_importance.json")
+
+    mlflow.sklearn.log_model(model, "model")
+    print(f"Run ID: {mlflow.active_run().info.run_id}")</code>
+                    <button class="copy-button" onclick="copyCode(`import mlflow
+import matplotlib.pyplot as plt
+from sklearn.metrics import confusion_matrix, ConfusionMatrixDisplay, roc_curve
+from sklearn.linear_model import LogisticRegression
+import pandas as pd
+from sklearn.model_selection import train_test_split
+from sklearn.metrics import roc_auc_score, f1_score, precision_score, recall_score
+import json
+
+mlflow.set_tracking_uri("http://localhost:5000")
+mlflow.set_experiment("credit-risk")
+
+df = pd.read_csv("credit_risk_dataset.csv")
+X = pd.get_dummies(df.drop("default", axis=1))
+y = df["default"]
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
+
+with mlflow.start_run(run_name="logistic-with-artifacts"):
+    mlflow.log_param("algorithm", "logistic_regression")
+    mlflow.log_param("C", 1.0)
+    mlflow.log_param("max_iter", 100)
+
+    model = LogisticRegression(C=1.0, max_iter=100)
+    model.fit(X_train, y_train)
+
+    y_pred = model.predict(X_test)
+    y_prob = model.predict_proba(X_test)[:, 1]
+
+    mlflow.log_metric("auc_roc", roc_auc_score(y_test, y_prob))
+    mlflow.log_metric("f1_score", f1_score(y_test, y_pred))
+    mlflow.log_metric("precision", precision_score(y_test, y_pred))
+    mlflow.log_metric("recall", recall_score(y_test, y_pred))
+
+    # Confusion Matrix
+    cm = confusion_matrix(y_test, y_pred)
+    fig, ax = plt.subplots(figsize=(6, 5))
+    ConfusionMatrixDisplay(cm).plot(ax=ax)
+    plt.title("Confusion Matrix")
+    plt.tight_layout()
+    mlflow.log_figure(fig, "confusion_matrix.png")
+    plt.close()
+
+    # ROC Curve
+    fpr, tpr, _ = roc_curve(y_test, y_prob)
+    fig, ax = plt.subplots(figsize=(6, 5))
+    ax.plot(fpr, tpr, label=f"AUC = {roc_auc_score(y_test, y_prob):.4f}")
+    ax.plot([0, 1], [0, 1], "k--")
+    ax.set_xlabel("FPR"); ax.set_ylabel("TPR"); ax.set_title("ROC Curve"); ax.legend()
+    mlflow.log_figure(fig, "roc_curve.png")
+    plt.close()
+
+    # Feature importance as JSON
+    importance = dict(zip([f"f{i}" for i in range(10)], model.coef_[0].tolist()))
+    with open("feature_importance.json", "w") as f:
+        json.dump(importance, f, indent=2)
+    mlflow.log_artifact("feature_importance.json")
+
+    mlflow.sklearn.log_model(model, "model")
+    print(f"Run ID: {mlflow.active_run().info.run_id}")`)">Copy</button>
+                </div>
+
+                <div class="section-subtitle">Funciones clave</div>
+                <ul class="steps-list">
+                    <li><span class="highlight">mlflow.log_figure()</span>: Logea figuras de matplotlib.</li>
+                    <li><span class="highlight">mlflow.log_artifact()</span>: Logea cualquier archivo (JSON, CSV, etc.).</li>
+                </ul>
+
+                <div class="section-subtitle">Ejecutar</div>
+                <div class="code-block">
+                    <code>python 02_with_artifacts.py</code>
+                    <button class="copy-button" onclick="copyCode('python 02_with_artifacts.py')">Copy</button>
+                </div>
+
+                <div class="info-box">
+                    Ve a MLflow UI → Haz click en la run → Tab "Artifacts". Verás confusion_matrix.png, roc_curve.png, y feature_importance.json.
+                </div>
+
+                <div class="quiz-box" id="quiz-after-3">
+                    <div class="quiz-question">¿Qué son los artifacts en MLflow?</div>
+                    <ul class="quiz-options">
+                        <li>
+                            <input type="radio" name="q3b" id="q3b-a" value="a">
+                            <label for="q3b-a">Archivos generados durante el entrenamiento (gráficas, modelos, JSON, etc.)</label>
+                        </li>
+                        <li>
+                            <input type="radio" name="q3b" id="q3b-b" value="b">
+                            <label for="q3b-b">Solo modelos de sklearn</label>
+                        </li>
+                        <li>
+                            <input type="radio" name="q3b" id="q3b-c" value="c">
+                            <label for="q3b-c">Parámetros del modelo</label>
+                        </li>
+                    </ul>
+                    <button class="quiz-submit" onclick="submitQuiz('q3b', 'a')">Verificar</button>
+                    <div class="quiz-result" id="result-q3b"></div>
+                </div>
+            </div>
+
+            <!-- Paso 4: Comparar Modelos -->
+            <div class="section" id="section-4">
+                <div class="section-title">Paso 4: Comparar Múltiples Modelos</div>
+                <p class="text-block">
+                    Entrenaremos varios modelos (Logistic Regression, Random Forest, XGBoost) en el mismo experimento para compararlos.
+                </p>
+
+                <div class="section-subtitle">Crear archivo: experiments/03_compare_models.py</div>
+                <div class="code-block">
+                    <div class="code-block-header">experiments/03_compare_models.py</div>
+                    <code>import mlflow
+from sklearn.linear_model import LogisticRegression
+from sklearn.ensemble import RandomForestClassifier
+from xgboost import XGBClassifier
+import pandas as pd
+from sklearn.model_selection import train_test_split
+from sklearn.metrics import roc_auc_score, f1_score
+
+mlflow.set_tracking_uri("http://localhost:5000")
+mlflow.set_experiment("credit-risk")
+
+df = pd.read_csv("credit_risk_dataset.csv")
+X = pd.get_dummies(df.drop("default", axis=1))
+y = df["default"]
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
+
+models = [
+    {"name": "logistic", "model": LogisticRegression(C=1.0, max_iter=100)},
+    {"name": "rf-100", "model": RandomForestClassifier(n_estimators=100, random_state=42)},
+    {"name": "rf-200-d10", "model": RandomForestClassifier(n_estimators=200, max_depth=10, random_state=42)},
+    {"name": "xgb-baseline", "model": XGBClassifier(n_estimators=100, max_depth=6, learning_rate=0.1, random_state=42, eval_metric="logloss")},
+    {"name": "xgb-tuned", "model": XGBClassifier(n_estimators=200, max_depth=4, learning_rate=0.05, subsample=0.8, random_state=42, eval_metric="logloss")},
+]
+
+for m in models:
+    with mlflow.start_run(run_name=m["name"]):
+        model = m["model"]
+        model.fit(X_train, y_train)
+        y_pred = model.predict(X_test)
+        y_prob = model.predict_proba(X_test)[:, 1]
+
+        mlflow.log_params(model.get_params())
+        mlflow.log_metric("auc_roc", roc_auc_score(y_test, y_prob))
+        mlflow.log_metric("f1_score", f1_score(y_test, y_pred))
+        mlflow.sklearn.log_model(model, "model")
+        print(f"{m['name']}: AUC={roc_auc_score(y_test, y_prob):.4f}")</code>
+                    <button class="copy-button" onclick="copyCode(`import mlflow
+from sklearn.linear_model import LogisticRegression
+from sklearn.ensemble import RandomForestClassifier
+from xgboost import XGBClassifier
+import pandas as pd
+from sklearn.model_selection import train_test_split
+from sklearn.metrics import roc_auc_score, f1_score
+
+mlflow.set_tracking_uri("http://localhost:5000")
+mlflow.set_experiment("credit-risk")
+
+df = pd.read_csv("credit_risk_dataset.csv")
+X = pd.get_dummies(df.drop("default", axis=1))
+y = df["default"]
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
+
+models = [
+    {"name": "logistic", "model": LogisticRegression(C=1.0, max_iter=100)},
+    {"name": "rf-100", "model": RandomForestClassifier(n_estimators=100, random_state=42)},
+    {"name": "rf-200-d10", "model": RandomForestClassifier(n_estimators=200, max_depth=10, random_state=42)},
+    {"name": "xgb-baseline", "model": XGBClassifier(n_estimators=100, max_depth=6, learning_rate=0.1, random_state=42, eval_metric="logloss")},
+    {"name": "xgb-tuned", "model": XGBClassifier(n_estimators=200, max_depth=4, learning_rate=0.05, subsample=0.8, random_state=42, eval_metric="logloss")},
+]
+
+for m in models:
+    with mlflow.start_run(run_name=m["name"]):
+        model = m["model"]
+        model.fit(X_train, y_train)
+        y_pred = model.predict(X_test)
+        y_prob = model.predict_proba(X_test)[:, 1]
+
+        mlflow.log_params(model.get_params())
+        mlflow.log_metric("auc_roc", roc_auc_score(y_test, y_prob))
+        mlflow.log_metric("f1_score", f1_score(y_test, y_pred))
+        mlflow.sklearn.log_model(model, "model")
+        print(f"{m['name']}: AUC={roc_auc_score(y_test, y_prob):.4f}")`)">Copy</button>
+                </div>
+
+                <div class="section-subtitle">Ejecutar</div>
+                <div class="code-block">
+                    <code>python 03_compare_models.py</code>
+                    <button class="copy-button" onclick="copyCode('python 03_compare_models.py')">Copy</button>
+                </div>
+
+                <div class="info-box">
+                    En MLflow UI, haz click en múltiples runs (checkbox) y luego en "Compare" para ver gráficas lado a lado.
+                </div>
+            </div>
+
+            <!-- Paso 5: Buscar Best -->
+            <div class="section" id="section-5">
+                <div class="section-title">Paso 5: Buscar el Mejor Modelo con la API de MLflow</div>
+                <p class="text-block">
+                    Usaremos la API de MLflow para programáticamente buscar el mejor modelo basado en métricas.
+                </p>
+
+                <div class="section-subtitle">Crear archivo: experiments/04_search_best.py</div>
+                <div class="code-block">
+                    <div class="code-block-header">experiments/04_search_best.py</div>
+                    <code>import mlflow
+
+mlflow.set_tracking_uri("http://localhost:5000")
+experiment = mlflow.get_experiment_by_name("credit-risk")
+
+runs = mlflow.search_runs(
+    experiment_ids=[experiment.experiment_id],
+    order_by=["metrics.auc_roc DESC"],
+    max_results=5
+)
+
+print("=== Top 5 Runs ===")
+print(runs[["run_id", "metrics.auc_roc", "metrics.f1_score", "tags.mlflow.runName"]])
+
+best_run = runs.iloc[0]
+print(f"\nMejor modelo: {best_run['tags.mlflow.runName']}")
+print(f"AUC: {best_run['metrics.auc_roc']:.4f}")
+print(f"Run ID: {best_run['run_id']}")</code>
+                    <button class="copy-button" onclick="copyCode(`import mlflow
+
+mlflow.set_tracking_uri("http://localhost:5000")
+experiment = mlflow.get_experiment_by_name("credit-risk")
+
+runs = mlflow.search_runs(
+    experiment_ids=[experiment.experiment_id],
+    order_by=["metrics.auc_roc DESC"],
+    max_results=5
+)
+
+print("=== Top 5 Runs ===")
+print(runs[["run_id", "metrics.auc_roc", "metrics.f1_score", "tags.mlflow.runName"]])
+
+best_run = runs.iloc[0]
+print(f"\\nMejor modelo: {best_run['tags.mlflow.runName']}")
+print(f"AUC: {best_run['metrics.auc_roc']:.4f}")
+print(f"Run ID: {best_run['run_id']}")`)">Copy</button>
+                </div>
+
+                <div class="section-subtitle">Ejecutar</div>
+                <div class="code-block">
+                    <code>python 04_search_best.py</code>
+                    <button class="copy-button" onclick="copyCode('python 04_search_best.py')">Copy</button>
+                </div>
+
+                <div class="success-box">
+                    Verás un ranking de runs ordenados por AUC descendente. El primero es el mejor modelo.
+                </div>
+
+                <div class="quiz-box" id="quiz-after-5">
+                    <div class="quiz-question">¿Cómo comparas múltiples runs en MLflow?</div>
+                    <ul class="quiz-options">
+                        <li>
+                            <input type="radio" name="q5" id="q5-a" value="a">
+                            <label for="q5-a">Usa mlflow.search_runs() con order_by para obtener ranking, o usa la UI haciendo click en "Compare"</label>
+                        </li>
+                        <li>
+                            <input type="radio" name="q5" id="q5-b" value="b">
+                            <label for="q5-b">Solo es posible en la UI</label>
+                        </li>
+                        <li>
+                            <input type="radio" name="q5" id="q5-c" value="c">
+                            <label for="q5-c">Usando pandas directamente</label>
+                        </li>
+                    </ul>
+                    <button class="quiz-submit" onclick="submitQuiz('q5', 'a')">Verificar</button>
+                    <div class="quiz-result" id="result-q5"></div>
+                </div>
+            </div>
+
+            <!-- Paso 6: Model Registry -->
+            <div class="section" id="section-6">
+                <div class="section-title">Paso 6: Model Registry Local</div>
+                <p class="text-block">
+                    El <strong>Model Registry</strong> es donde registras modelos con versiones y etapas (Staging, Production, Archived). Útil para versionado y control de QA.
+                </p>
+
+                <div class="section-subtitle">Crear archivo: experiments/05_register_model.py</div>
+                <div class="code-block">
+                    <div class="code-block-header">experiments/05_register_model.py</div>
+                    <code>import mlflow
+from mlflow import MlflowClient
+
+mlflow.set_tracking_uri("http://localhost:5000")
+client = MlflowClient()
+
+# Buscar el mejor modelo
+experiment = mlflow.get_experiment_by_name("credit-risk")
+runs = mlflow.search_runs(
+    experiment_ids=[experiment.experiment_id],
+    order_by=["metrics.auc_roc DESC"],
+    max_results=1
+)
+
+best_run_id = runs.iloc[0]["run_id"]
+model_name = "credit-risk-model"
+
+# Registrar modelo
+result = mlflow.register_model(
+    model_uri=f"runs:/{best_run_id}/model",
+    name=model_name
+)
+print(f"Registrado: {result.name} v{result.version}")
+
+# Transición a Staging
+client.transition_model_version_stage(
+    name=model_name, version=result.version, stage="Staging"
+)
+print(f"v{result.version} -> Staging")
+
+# Después de validar, promover a Production
+client.transition_model_version_stage(
+    name=model_name, version=result.version, stage="Production"
+)
+print(f"v{result.version} -> Production")</code>
+                    <button class="copy-button" onclick="copyCode(`import mlflow
+from mlflow import MlflowClient
+
+mlflow.set_tracking_uri("http://localhost:5000")
+client = MlflowClient()
+
+# Buscar el mejor modelo
+experiment = mlflow.get_experiment_by_name("credit-risk")
+runs = mlflow.search_runs(
+    experiment_ids=[experiment.experiment_id],
+    order_by=["metrics.auc_roc DESC"],
+    max_results=1
+)
+
+best_run_id = runs.iloc[0]["run_id"]
+model_name = "credit-risk-model"
+
+# Registrar modelo
+result = mlflow.register_model(
+    model_uri=f"runs:/{best_run_id}/model",
+    name=model_name
+)
+print(f"Registrado: {result.name} v{result.version}")
+
+# Transición a Staging
+client.transition_model_version_stage(
+    name=model_name, version=result.version, stage="Staging"
+)
+print(f"v{result.version} -> Staging")
+
+# Después de validar, promover a Production
+client.transition_model_version_stage(
+    name=model_name, version=result.version, stage="Production"
+)
+print(f"v{result.version} -> Production")`)">Copy</button>
+                </div>
+
+                <div class="section-subtitle">Conceptos clave</div>
+                <ul class="steps-list">
+                    <li><strong>Model Name:</strong> Nombre único (ej: "credit-risk-model").</li>
+                    <li><strong>Version:</strong> Número auto-incrementado (1, 2, 3, ...).</li>
+                    <li><strong>Stage:</strong> Etapa del modelo (None, Staging, Production, Archived).</li>
+                </ul>
+
+                <div class="section-subtitle">Etapas del Modelo</div>
+                <ul class="steps-list">
+                    <li><strong>None:</strong> Recién registrado, sin etapa asignada.</li>
+                    <li><strong>Staging:</strong> En validación/testing.</li>
+                    <li><strong>Production:</strong> Modelo activo en uso.</li>
+                    <li><strong>Archived:</strong> Modelo descontinuado.</li>
+                </ul>
+
+                <div class="section-subtitle">Ejecutar</div>
+                <div class="code-block">
+                    <code>python 05_register_model.py</code>
+                    <button class="copy-button" onclick="copyCode('python 05_register_model.py')">Copy</button>
+                </div>
+
+                <div class="info-box">
+                    Ve a MLflow UI → "Model Registry" tab. Verás "credit-risk-model" con v1 en Production.
+                </div>
+            </div>
+
+            <!-- Paso 7: Load & Serve -->
+            <div class="section" id="section-7">
+                <div class="section-title">Paso 7: Cargar Modelo desde Registry y Servir</div>
+                <p class="text-block">
+                    Ahora cargaremos el modelo en producción desde el Model Registry y haremos predicciones.
+                </p>
+
+                <div class="section-subtitle">Crear archivo: experiments/06_load_and_serve.py</div>
+                <div class="code-block">
+                    <div class="code-block-header">experiments/06_load_and_serve.py</div>
+                    <code>import mlflow
+import pandas as pd
+import joblib
+
+mlflow.set_tracking_uri("http://localhost:5000")
+
+# Cargar desde Production
+model_uri = f"models:/credit-risk-model/Production"
+loaded_model = mlflow.sklearn.load_model(model_uri)
+
+# Hacer predicción
+# Muestra con features reales del dataset
+sample = pd.DataFrame([{
+    "age": 35, "income": 55000.0, "credit_score": 680,
+    "education": "master", "employment_type": "full_time"
+}])
+feature_names = joblib.load("model/feature_names.pkl")
+sample = pd.get_dummies(sample).reindex(columns=feature_names, fill_value=0)
+pred = loaded_model.predict(sample)
+prob = loaded_model.predict_proba(sample)
+print(f"Prediction: {pred[0]}, Probability: {prob[0]}")
+
+# Guardar para la API
+import os
+os.makedirs("model", exist_ok=True)
+joblib.dump(loaded_model, "model/model.pkl")
+print("Modelo de produccion guardado en model/model.pkl")</code>
+                    <button class="copy-button" onclick="copyCode(`import mlflow
+import pandas as pd
+import joblib
+
+mlflow.set_tracking_uri("http://localhost:5000")
+
+# Cargar desde Production
+model_uri = f"models:/credit-risk-model/Production"
+loaded_model = mlflow.sklearn.load_model(model_uri)
+
+# Hacer predicción
+# Muestra con features reales del dataset
+sample = pd.DataFrame([{
+    "age": 35, "income": 55000.0, "credit_score": 680,
+    "education": "master", "employment_type": "full_time"
+}])
+feature_names = joblib.load("model/feature_names.pkl")
+sample = pd.get_dummies(sample).reindex(columns=feature_names, fill_value=0)
+pred = loaded_model.predict(sample)
+prob = loaded_model.predict_proba(sample)
+print(f"Prediction: {pred[0]}, Probability: {prob[0]}")
+
+# Guardar para la API
+import os
+os.makedirs("model", exist_ok=True)
+joblib.dump(loaded_model, "model/model.pkl")
+print("Modelo de produccion guardado en model/model.pkl")`)">Copy</button>
+                </div>
+
+                <div class="section-subtitle">Ejecutar</div>
+                <div class="code-block">
+                    <code>python 06_load_and_serve.py</code>
+                    <button class="copy-button" onclick="copyCode('python 06_load_and_serve.py')">Copy</button>
+                </div>
+
+                <div class="success-box">
+                    El modelo se ha cargado y se ha hecho una predicción. El archivo model.pkl se usará en la API.
+                </div>
+            </div>
+
+            <!-- Paso 8: Autolog -->
+            <div class="section" id="section-8">
+                <div class="section-title">Paso 8: Autologging</div>
+                <p class="text-block">
+                    <strong>Autolog</strong> es una forma de trackear automáticamente parámetros, métricas y modelos sin escribir código MLflow explícitamente.
+                </p>
+
+                <div class="section-subtitle">Crear archivo: experiments/07_autolog.py</div>
+                <div class="code-block">
+                    <div class="code-block-header">experiments/07_autolog.py</div>
+                    <code>import mlflow
+from xgboost import XGBClassifier
+import pandas as pd
+from sklearn.model_selection import train_test_split
+
+mlflow.set_tracking_uri("http://localhost:5000")
+mlflow.set_experiment("credit-risk")
+
+# Habilitar autolog ANTES de entrenar
+mlflow.autolog()
+
+df = pd.read_csv("credit_risk_dataset.csv")
+X = pd.get_dummies(df.drop("default", axis=1))
+y = df["default"]
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
+
+with mlflow.start_run(run_name="autolog-xgb"):
+    model = XGBClassifier(n_estimators=150, max_depth=5, learning_rate=0.08, eval_metric="logloss")
+    model.fit(X_train, y_train, eval_set=[(X_test, y_test)], verbose=False)
+    mlflow.set_tag("team", "mlops-curso")
+    mlflow.set_tag("environment", "local")
+
+mlflow.autolog(disable=True)</code>
+                    <button class="copy-button" onclick="copyCode(`import mlflow
+from xgboost import XGBClassifier
+import pandas as pd
+from sklearn.model_selection import train_test_split
+
+mlflow.set_tracking_uri("http://localhost:5000")
+mlflow.set_experiment("credit-risk")
+
+# Habilitar autolog ANTES de entrenar
+mlflow.autolog()
+
+df = pd.read_csv("credit_risk_dataset.csv")
+X = pd.get_dummies(df.drop("default", axis=1))
+y = df["default"]
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
+
+with mlflow.start_run(run_name="autolog-xgb"):
+    model = XGBClassifier(n_estimators=150, max_depth=5, learning_rate=0.08, eval_metric="logloss")
+    model.fit(X_train, y_train, eval_set=[(X_test, y_test)], verbose=False)
+    mlflow.set_tag("team", "mlops-curso")
+    mlflow.set_tag("environment", "local")
+
+mlflow.autolog(disable=True)`)">Copy</button>
+                </div>
+
+                <div class="section-subtitle">¿Qué hace autolog()?</div>
+                <ul class="steps-list">
+                    <li>Logea automáticamente todos los hiperparámetros del modelo.</li>
+                    <li>Logea métricas de validación (eval_set).</li>
+                    <li>Logea la importancia de features (si está disponible).</li>
+                    <li>Guarda el modelo automáticamente.</li>
+                </ul>
+
+                <div class="section-subtitle">Ejecutar</div>
+                <div class="code-block">
+                    <code>python 07_autolog.py</code>
+                    <button class="copy-button" onclick="copyCode('python 07_autolog.py')">Copy</button>
+                </div>
+
+                <div class="info-box">
+                    En MLflow UI, verás que la run "autolog-xgb" tiene muchos parámetros y métricas logueados automáticamente.
+                </div>
+
+                <div class="quiz-box" id="quiz-after-8">
+                    <div class="quiz-question">¿Qué es autolog en MLflow?</div>
+                    <ul class="quiz-options">
+                        <li>
+                            <input type="radio" name="q8" id="q8-a" value="a">
+                            <label for="q8-a">Una función que trackea automáticamente parámetros, métricas y modelos sin escribir código MLflow explícitamente</label>
+                        </li>
+                        <li>
+                            <input type="radio" name="q8" id="q8-b" value="b">
+                            <label for="q8-b">Un tipo de modelo</label>
+                        </li>
+                        <li>
+                            <input type="radio" name="q8" id="q8-c" value="c">
+                            <label for="q8-c">Una forma de guardar logs</label>
+                        </li>
+                    </ul>
+                    <button class="quiz-submit" onclick="submitQuiz('q8', 'a')">Verificar</button>
+                    <div class="quiz-result" id="result-q8"></div>
+                </div>
+            </div>
+
+            <!-- Paso 9: Verificar API -->
+            <div class="section" id="section-9">
+                <div class="section-title">Paso 9: Verificar Todo en Postman</div>
+                <p class="text-block">
+                    Si tienes una API FastAPI que usa el modelo, puedes verificar que funciona correctamente con Postman.
+                </p>
+
+                <div class="section-subtitle">Ejemplo: API FastAPI</div>
+                <div class="code-block">
+                    <div class="code-block-header">app/main.py</div>
+                    <code>from fastapi import FastAPI
+import joblib
+import numpy as np
+
+app = FastAPI()
+
+# Cargar modelo
+model = joblib.load("../model/model.pkl")
+model_version = "1.0"  # Debe coincidir con MLflow
+
+@app.get("/health")
+def health():
+    return {"status": "ok", "model_version": model_version}
+
+@app.post("/v1/predict")
+def predict(features: dict):
+    X = np.array([list(features.values())])
+    pred = model.predict(X)[0]
+    prob = model.predict_proba(X)[0]
+    return {"prediction": int(pred), "probability": float(prob[1])}</code>
+                    <button class="copy-button" onclick="copyCode(`from fastapi import FastAPI
+import joblib
+import numpy as np
+
+app = FastAPI()
+
+# Cargar modelo
+model = joblib.load("../model/model.pkl")
+model_version = "1.0"  # Debe coincidir con MLflow
+
+@app.get("/health")
+def health():
+    return {"status": "ok", "model_version": model_version}
+
+@app.post("/v1/predict")
+def predict(features: dict):
+    X = np.array([list(features.values())])
+    pred = model.predict(X)[0]
+    prob = model.predict_proba(X)[0]
+    return {"prediction": int(pred), "probability": float(prob[1])}`)">Copy</button>
+                </div>
+
+                <div class="section-subtitle">Iniciar API</div>
+                <div class="code-block">
+                    <code>uvicorn app.main:app --reload --port 8000</code>
+                    <button class="copy-button" onclick="copyCode('uvicorn app.main:app --reload --port 8000')">Copy</button>
+                </div>
+
+                <div class="section-subtitle">Requests en Postman</div>
+                <ul class="steps-list">
+                    <li><strong>GET /health:</strong> Verifica que la API esté corriendo y el modelo_version coincida con MLflow.</li>
+                    <li><strong>POST /v1/predict:</strong> Envía features y recibe predicción + probabilidad.</li>
+                </ul>
+
+                <div class="info-box">
+                    En Postman, haz GET a <span class="highlight">http://localhost:8000/health</span> para verificar que todo esté listo.
+                </div>
+
+                <div class="success-box">
+                    ¡Felicidades! Has completado todo el workshop de MLflow local. Ahora entiendes:
+                    <ul class="steps-list" style="margin-top: 15px;">
+                        <li>Cómo iniciar MLflow server localmente</li>
+                        <li>Cómo trackear experimentos, parámetros y métricas</li>
+                        <li>Cómo loguear artefactos (gráficas, JSON)</li>
+                        <li>Cómo comparar modelos</li>
+                        <li>Cómo registrar modelos en el Model Registry</li>
+                        <li>Cómo cargar modelos desde el registry y servir predicciones</li>
+                        <li>Cómo usar autolog para trackear automáticamente</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="footer">
+                <p>MLflow Local Workshop — Taller 4</p>
+                <p>Experiment Tracking y Model Registry en VS Code</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // State management
+        let completedSteps = [true];  // Step 0 starts completed
+
+        // Switch sections
+        function switchSection(index) {
+            // Hide all sections
+            const sections = document.querySelectorAll('.section');
+            sections.forEach(s => s.classList.remove('active'));
+
+            // Show target section
+            document.getElementById(`section-${index}`).classList.add('active');
+
+            // Update nav items
+            const navItems = document.querySelectorAll('.nav-item');
+            navItems.forEach((item, i) => {
+                item.classList.remove('active');
+                if (i === index) {
+                    item.classList.add('active');
+                }
+            });
+
+            // Scroll to top
+            document.querySelector('.main-content').scrollTop = 0;
+        }
+
+        // Mark step as complete
+        function completeStep(index) {
+            if (completedSteps[index]) return;
+            completedSteps[index] = true;
+            updateProgress();
+        }
+
+        // Update progress
+        function updateProgress() {
+            const total = 10;
+            const completed = completedSteps.filter(Boolean).length;
+            const percent = (completed / total) * 100;
+
+            document.getElementById('progressFill').style.width = percent + '%';
+            document.getElementById('progressText').textContent = completed;
+
+            // Update checkboxes
+            document.querySelectorAll('.nav-item').forEach((item, i) => {
+                if (completedSteps[i]) {
+                    item.classList.add('completed');
+                } else {
+                    item.classList.remove('completed');
+                }
+            });
+        }
+
+        // Copy to clipboard
+        function copyCode(text) {
+            navigator.clipboard.writeText(text).then(() => {
+                const button = event.target;
+                const originalText = button.textContent;
+                button.textContent = 'Copiado!';
+                button.classList.add('copied');
+                setTimeout(() => {
+                    button.textContent = originalText;
+                    button.classList.remove('copied');
+                }, 2000);
+            });
+        }
+
+        // Quiz submission
+        function submitQuiz(quizName, correctAnswer) {
+            const selectedOption = document.querySelector(`input[name="${quizName}"]:checked`);
+            const resultDiv = document.getElementById(`result-${quizName}`);
+
+            if (!selectedOption) {
+                resultDiv.textContent = 'Por favor selecciona una respuesta';
+                resultDiv.style.display = 'block';
+                return;
+            }
+
+            const isCorrect = selectedOption.value === correctAnswer;
+            resultDiv.classList.remove('correct', 'incorrect');
+            resultDiv.classList.add(isCorrect ? 'correct' : 'incorrect');
+            resultDiv.textContent = isCorrect ? '✓ ¡Correcto!' : '✗ Incorrecto. Intenta de nuevo.';
+            resultDiv.style.display = 'block';
+
+            if (isCorrect) {
+                // Determine which step to mark as complete based on quiz
+                const quizMap = {
+                    'q3': 2,   // After step 2
+                    'q3b': 3,  // After step 3
+                    'q5': 5,   // After step 5
+                    'q8': 8    // After step 8
+                };
+                const stepIndex = quizMap[quizName];
+                if (stepIndex) completeStep(stepIndex);
+            }
+        }
+
+        // Initialize
+        updateProgress();
+    </script>
+</body>
+</html>

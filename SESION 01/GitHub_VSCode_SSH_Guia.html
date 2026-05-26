@@ -1,0 +1,928 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>GitHub + VS Code con SSH</title>
+  <style>
+    :root {
+      --bg:       #0d1117;
+      --surface:  #161b22;
+      --surface2: #1c2128;
+      --border:   #30363d;
+      --blue:     #58a6ff;
+      --green:    #3fb950;
+      --purple:   #8957e5;
+      --orange:   #e3b341;
+      --red:      #f85149;
+      --teal:     #1abc9c;
+      --text:     #e6edf3;
+      --muted:    #8b949e;
+      --code-bg:  #0d1117;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+
+    /* ── HEADER ── */
+    header {
+      background: linear-gradient(135deg, #161b22 0%, #0d1117 60%);
+      border-bottom: 1px solid var(--border);
+      padding: 56px 24px 48px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+    header::before {
+      content: '';
+      position: absolute;
+      top: -60px; left: 50%; transform: translateX(-50%);
+      width: 400px; height: 400px;
+      background: radial-gradient(circle, rgba(88,166,255,.08) 0%, transparent 70%);
+      pointer-events: none;
+    }
+    .header-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(88,166,255,.12);
+      border: 1px solid rgba(88,166,255,.3);
+      border-radius: 20px;
+      padding: 5px 14px;
+      font-size: .75rem;
+      color: var(--blue);
+      font-weight: 600;
+      letter-spacing: .05em;
+      text-transform: uppercase;
+      margin-bottom: 20px;
+    }
+    header h1 {
+      font-size: 2.4rem;
+      font-weight: 800;
+      letter-spacing: -.5px;
+      margin-bottom: 12px;
+    }
+    header h1 span { color: var(--blue); }
+    header p {
+      color: var(--muted);
+      font-size: 1rem;
+      max-width: 560px;
+      margin: 0 auto 32px;
+    }
+    .header-tags {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .tag {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 4px 12px;
+      font-size: .75rem;
+      color: var(--muted);
+    }
+
+    /* ── LAYOUT ── */
+    .page {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 40px 24px 80px;
+    }
+
+    /* ── INTRO CARDS ── */
+    .intro-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin-bottom: 48px;
+    }
+    .intro-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+    }
+    .intro-card .ico { font-size: 1.6rem; margin-bottom: 8px; display: block; }
+    .intro-card h4 { font-size: .85rem; font-weight: 700; margin-bottom: 5px; }
+    .intro-card p  { font-size: .78rem; color: var(--muted); line-height: 1.5; }
+
+    /* ── SECTION ── */
+    .section-label {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .section-num {
+      width: 32px; height: 32px;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: .85rem;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+    .section-label h2 {
+      font-size: 1.15rem;
+      font-weight: 700;
+    }
+    .section-label .section-sub {
+      font-size: .8rem;
+      color: var(--muted);
+      font-weight: 400;
+    }
+
+    /* ── STEP CARD ── */
+    .step {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      margin-bottom: 12px;
+      overflow: hidden;
+    }
+    .step-head {
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+      padding: 18px 20px 14px;
+    }
+    .step-dot {
+      width: 28px; height: 28px;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: .75rem;
+      font-weight: 800;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+    .step-info h3  { font-size: .9rem; font-weight: 700; margin-bottom: 5px; }
+    .step-info p   { font-size: .82rem; color: var(--muted); line-height: 1.55; }
+
+    /* ── CODE BLOCK ── */
+    .code-block {
+      background: var(--code-bg);
+      border-top: 1px solid var(--border);
+      padding: 14px 20px;
+    }
+    .code-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+    .code-lang {
+      font-size: .7rem;
+      color: var(--muted);
+      font-family: 'Cascadia Code', 'Consolas', monospace;
+      text-transform: uppercase;
+      letter-spacing: .08em;
+    }
+    .copy-btn {
+      font-size: .7rem;
+      color: var(--muted);
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 3px 9px;
+      cursor: pointer;
+      transition: color .15s, border-color .15s;
+    }
+    .copy-btn:hover { color: var(--text); border-color: var(--blue); }
+    pre {
+      font-family: 'Cascadia Code', 'Consolas', 'Courier New', monospace;
+      font-size: .82rem;
+      line-height: 1.7;
+      overflow-x: auto;
+      white-space: pre;
+    }
+    .c-comment { color: #6e7681; }
+    .c-cmd     { color: #79c0ff; }
+    .c-arg     { color: #a5d6ff; }
+    .c-str     { color: #a8d5a2; }
+    .c-out     { color: #3fb950; }
+    .c-flag    { color: #ffa657; }
+
+    /* ── NOTE / TIP ── */
+    .note, .tip, .warn {
+      display: flex;
+      gap: 12px;
+      border-radius: 10px;
+      padding: 14px 16px;
+      margin-bottom: 12px;
+      font-size: .82rem;
+      line-height: 1.55;
+    }
+    .note { background: rgba(88,166,255,.07);  border: 1px solid rgba(88,166,255,.25);  }
+    .tip  { background: rgba(63,185,80,.07);   border: 1px solid rgba(63,185,80,.25);   }
+    .warn { background: rgba(227,179,65,.07);  border: 1px solid rgba(227,179,65,.25);  }
+    .note .ico { color: var(--blue);   font-size: 1rem; flex-shrink: 0; margin-top: 1px; }
+    .tip  .ico { color: var(--green);  font-size: 1rem; flex-shrink: 0; margin-top: 1px; }
+    .warn .ico { color: var(--orange); font-size: 1rem; flex-shrink: 0; margin-top: 1px; }
+    .note p, .tip p, .warn p { color: var(--text); margin: 0; }
+    .note strong { color: var(--blue); }
+    .tip  strong { color: var(--green); }
+    .warn strong { color: var(--orange); }
+
+    /* ── INLINE CODE ── */
+    code {
+      background: rgba(110,118,129,.15);
+      border: 1px solid rgba(110,118,129,.3);
+      border-radius: 4px;
+      padding: 1px 6px;
+      font-family: 'Cascadia Code', 'Consolas', monospace;
+      font-size: .8em;
+      color: #79c0ff;
+    }
+
+    /* ── SEPARATOR ── */
+    .sep {
+      height: 1px;
+      background: var(--border);
+      margin: 40px 0;
+    }
+
+    /* ── OS TABS ── */
+    .os-tabs {
+      display: flex;
+      gap: 4px;
+      margin-bottom: 10px;
+    }
+    .os-tab {
+      padding: 5px 14px;
+      border-radius: 6px 6px 0 0;
+      font-size: .75rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      border-bottom: none;
+      background: var(--surface2);
+      color: var(--muted);
+    }
+    .os-tab.active { background: var(--code-bg); color: var(--text); border-color: var(--border); }
+
+    /* ── FLOW MINI ── */
+    .flow-mini {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin: 16px 0 8px;
+      padding: 14px 18px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: .8rem;
+    }
+    .flow-mini .fb {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 4px 10px;
+      white-space: nowrap;
+    }
+    .flow-mini .arr { color: var(--muted); }
+
+    /* ── CHECKLIST ── */
+    .checklist {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin: 16px 0;
+    }
+    .checklist li {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      font-size: .85rem;
+      line-height: 1.5;
+    }
+    .checklist li::before {
+      content: '☐';
+      color: var(--blue);
+      font-size: 1rem;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    /* ── SHORTCUT TABLE ── */
+    .shortcut-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 14px;
+    }
+    .shortcut-row {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: .8rem;
+    }
+    .shortcut-row .desc { color: var(--muted); }
+    .kbd {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 2px 8px;
+      font-family: 'Cascadia Code', 'Consolas', monospace;
+      font-size: .72rem;
+      color: var(--text);
+      white-space: nowrap;
+    }
+
+    @media (max-width: 640px) {
+      header h1       { font-size: 1.7rem; }
+      .intro-grid     { grid-template-columns: 1fr; }
+      .shortcut-grid  { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════ HEADER ══════════════════════════════════ -->
+<header>
+  <div class="header-badge">🔐 Guía práctica</div>
+  <h1>GitHub + <span>VS Code</span> con SSH</h1>
+  <p>Configura tu entorno de desarrollo para conectarte a GitHub de forma segura sin escribir tu contraseña nunca más.</p>
+  <div class="header-tags">
+    <span class="tag">Git</span>
+    <span class="tag">GitHub</span>
+    <span class="tag">VS Code</span>
+    <span class="tag">SSH Key</span>
+    <span class="tag">Windows / macOS / Linux</span>
+  </div>
+</header>
+
+<div class="page">
+
+  <!-- ── INTRO ── -->
+  <div class="intro-grid" style="margin-top:8px;">
+    <div class="intro-card">
+      <span class="ico">🔑</span>
+      <h4>¿Qué es SSH?</h4>
+      <p>Secure Shell: protocolo de red cifrado que autentica tu identidad mediante un par de claves (pública / privada) en lugar de contraseñas.</p>
+    </div>
+    <div class="intro-card">
+      <span class="ico">⚡</span>
+      <h4>¿Por qué usarlo?</h4>
+      <p>Sin SSH debes ingresar usuario y contraseña en cada <code>push</code>. Con SSH la autenticación es automática y más segura.</p>
+    </div>
+    <div class="intro-card">
+      <span class="ico">🛠️</span>
+      <h4>¿Qué necesitas?</h4>
+      <p>Git instalado, VS Code instalado, una cuenta en GitHub y una terminal (PowerShell, Terminal de macOS o cualquier shell de Linux).</p>
+    </div>
+  </div>
+
+  <!-- ── FLOW ── -->
+  <div class="flow-mini">
+    <span class="fb">① Generar clave SSH</span>
+    <span class="arr">→</span>
+    <span class="fb">② Agregar al agente</span>
+    <span class="arr">→</span>
+    <span class="fb">③ Subir a GitHub</span>
+    <span class="arr">→</span>
+    <span class="fb">④ Probar conexión</span>
+    <span class="arr">→</span>
+    <span class="fb">⑤ Configurar VS Code</span>
+    <span class="arr">→</span>
+    <span class="fb">⑥ Clonar y trabajar</span>
+  </div>
+
+  <div class="sep"></div>
+
+  <!-- ══════════════════════════════════ PASO 1 ══════════════════════════════════ -->
+  <div class="section-label">
+    <div class="section-num" style="background:#1f6feb22;color:#58a6ff;">1</div>
+    <div>
+      <h2>Instalar y configurar Git</h2>
+      <span class="section-sub">Antes de conectar con SSH, Git debe estar listo en tu sistema</span>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="step-head">
+      <div class="step-dot" style="background:#1f6feb22;color:#58a6ff;">1.1</div>
+      <div class="step-info">
+        <h3>Instalar Git</h3>
+        <p>Descarga Git desde <strong>git-scm.com</strong> (Windows) o instálalo con el gestor de paquetes de tu sistema operativo.</p>
+      </div>
+    </div>
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-lang">terminal</span>
+      </div>
+      <pre><span class="c-comment"># macOS (con Homebrew)</span>
+<span class="c-cmd">brew</span> <span class="c-arg">install git</span>
+
+<span class="c-comment"># Ubuntu / Debian</span>
+<span class="c-cmd">sudo apt</span> <span class="c-arg">install git</span>
+
+<span class="c-comment"># Windows → descargar instalador desde:</span>
+<span class="c-str">https://git-scm.com/download/win</span></pre>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="step-head">
+      <div class="step-dot" style="background:#1f6feb22;color:#58a6ff;">1.2</div>
+      <div class="step-info">
+        <h3>Configurar tu identidad global</h3>
+        <p>Git asociará estos datos a todos tus commits. Usa el mismo email que registraste en GitHub.</p>
+      </div>
+    </div>
+    <div class="code-block">
+      <div class="code-header"><span class="code-lang">terminal</span></div>
+      <pre><span class="c-cmd">git config</span> <span class="c-flag">--global</span> user.name  <span class="c-str">"Tu Nombre"</span>
+<span class="c-cmd">git config</span> <span class="c-flag">--global</span> user.email <span class="c-str">"tu@email.com"</span>
+
+<span class="c-comment"># Verificar configuración</span>
+<span class="c-cmd">git config</span> <span class="c-flag">--list</span></pre>
+    </div>
+  </div>
+
+  <div class="sep"></div>
+
+  <!-- ══════════════════════════════════ PASO 2 ══════════════════════════════════ -->
+  <div class="section-label">
+    <div class="section-num" style="background:#23863622;color:#3fb950;">2</div>
+    <div>
+      <h2>Generar tu clave SSH</h2>
+      <span class="section-sub">Se crea un par de claves: la privada se queda en tu máquina, la pública va a GitHub</span>
+    </div>
+  </div>
+
+  <div class="note">
+    <span class="ico">ℹ️</span>
+    <p><strong>¿Cómo funciona?</strong> Se generan dos archivos: <code>id_ed25519</code> (clave <em>privada</em> — nunca la compartas) y <code>id_ed25519.pub</code> (clave <em>pública</em> — la subes a GitHub). GitHub verifica tu identidad comparando ambas sin que la privada salga de tu equipo.</p>
+  </div>
+
+  <div class="step">
+    <div class="step-head">
+      <div class="step-dot" style="background:#23863622;color:#3fb950;">2.1</div>
+      <div class="step-info">
+        <h3>Generar el par de claves</h3>
+        <p>Abre una terminal y ejecuta el siguiente comando. El algoritmo <strong>Ed25519</strong> es el recomendado actualmente por GitHub (más rápido y seguro que RSA).</p>
+      </div>
+    </div>
+    <div class="code-block">
+      <div class="code-header"><span class="code-lang">terminal</span></div>
+      <pre><span class="c-cmd">ssh-keygen</span> <span class="c-flag">-t</span> ed25519 <span class="c-flag">-C</span> <span class="c-str">"tu@email.com"</span>
+
+<span class="c-comment"># El sistema preguntará:</span>
+<span class="c-out">Enter file in which to save the key (~/.ssh/id_ed25519):</span>  <span class="c-comment">← Enter para aceptar</span>
+<span class="c-out">Enter passphrase (empty for no passphrase):</span>               <span class="c-comment">← opcional pero recomendada</span>
+<span class="c-out">Enter same passphrase again:</span>                              <span class="c-comment">← repetir passphrase</span>
+
+<span class="c-comment"># Resultado esperado:</span>
+<span class="c-out">Your identification has been saved in /home/usuario/.ssh/id_ed25519</span>
+<span class="c-out">Your public key has been saved in /home/usuario/.ssh/id_ed25519.pub</span></pre>
+    </div>
+  </div>
+
+  <div class="tip">
+    <span class="ico">💡</span>
+    <p><strong>Passphrase:</strong> es una contraseña extra que cifra tu clave privada. Si alguien roba el archivo, no podrá usarlo sin la passphrase. Con el agente SSH solo la escribirás una vez por sesión.</p>
+  </div>
+
+  <div class="step">
+    <div class="step-head">
+      <div class="step-dot" style="background:#23863622;color:#3fb950;">2.2</div>
+      <div class="step-info">
+        <h3>Verificar que los archivos se crearon</h3>
+        <p>Comprueba que la carpeta <code>~/.ssh/</code> contiene tus dos archivos.</p>
+      </div>
+    </div>
+    <div class="code-block">
+      <div class="code-header"><span class="code-lang">terminal</span></div>
+      <pre><span class="c-cmd">ls</span> <span class="c-flag">-la</span> ~/.ssh/
+
+<span class="c-comment"># Deberías ver:</span>
+<span class="c-out">id_ed25519        ← clave privada (NO compartir)</span>
+<span class="c-out">id_ed25519.pub    ← clave pública (se sube a GitHub)</span></pre>
+    </div>
+  </div>
+
+  <div class="sep"></div>
+
+  <!-- ══════════════════════════════════ PASO 3 ══════════════════════════════════ -->
+  <div class="section-label">
+    <div class="section-num" style="background:#23863622;color:#3fb950;">3</div>
+    <div>
+      <h2>Agregar la clave al agente SSH</h2>
+      <span class="section-sub">El agente guarda tu clave en memoria para no pedir la passphrase cada vez</span>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="step-head">
+      <div class="step-dot" style="background:#23863622;color:#3fb950;">3.1</div>
+      <div class="step-info">
+        <h3>Iniciar el agente y registrar la clave</h3>
+      </div>
+    </div>
+    <div class="code-block">
+      <div class="code-header"><span class="code-lang">macOS / Linux</span></div>
+      <pre><span class="c-comment"># Iniciar el agente SSH</span>
+<span class="c-cmd">eval</span> <span class="c-str">"$(ssh-agent -s)"</span>
+<span class="c-out">Agent pid 12345</span>
+
+<span class="c-comment"># Agregar tu clave privada al agente</span>
+<span class="c-cmd">ssh-add</span> ~/.ssh/id_ed25519
+
+<span class="c-comment"># macOS: guardar passphrase en el Keychain</span>
+<span class="c-cmd">ssh-add</span> <span class="c-flag">--apple-use-keychain</span> ~/.ssh/id_ed25519</pre>
+    </div>
+    <div class="code-block" style="border-top:1px solid var(--border);">
+      <div class="code-header"><span class="code-lang">Windows (PowerShell como Administrador)</span></div>
+      <pre><span class="c-comment"># Habilitar y arrancar el servicio ssh-agent</span>
+<span class="c-cmd">Get-Service</span> <span class="c-flag">-Name</span> ssh-agent <span class="c-flag">| Set-Service -StartupType</span> Automatic
+<span class="c-cmd">Start-Service</span> ssh-agent
+
+<span class="c-comment"># Agregar la clave</span>
+<span class="c-cmd">ssh-add</span> <span class="c-str">$HOME\.ssh\id_ed25519</span></pre>
+    </div>
+  </div>
+
+  <div class="sep"></div>
+
+  <!-- ══════════════════════════════════ PASO 4 ══════════════════════════════════ -->
+  <div class="section-label">
+    <div class="section-num" style="background:#8957e522;color:#8957e5;">4</div>
+    <div>
+      <h2>Agregar la clave pública a GitHub</h2>
+      <span class="section-sub">GitHub necesita tu clave pública para reconocerte cuando te conectes</span>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="step-head">
+      <div class="step-dot" style="background:#8957e522;color:#8957e5;">4.1</div>
+      <div class="step-info">
+        <h3>Copiar tu clave pública al portapapeles</h3>
+      </div>
+    </div>
+    <div class="code-block">
+      <div class="code-header"><span class="code-lang">macOS</span></div>
+      <pre><span class="c-cmd">pbcopy</span> &lt; ~/.ssh/id_ed25519.pub</pre>
+    </div>
+    <div class="code-block" style="border-top:1px solid var(--border);">
+      <div class="code-header"><span class="code-lang">Linux</span></div>
+      <pre><span class="c-cmd">xclip</span> <span class="c-flag">-selection clipboard</span> &lt; ~/.ssh/id_ed25519.pub
+<span class="c-comment"># o mostrarla y copiarla manualmente:</span>
+<span class="c-cmd">cat</span> ~/.ssh/id_ed25519.pub</pre>
+    </div>
+    <div class="code-block" style="border-top:1px solid var(--border);">
+      <div class="code-header"><span class="code-lang">Windows (PowerShell)</span></div>
+      <pre><span class="c-cmd">Get-Content</span> <span class="c-str">$HOME\.ssh\id_ed25519.pub</span> <span class="c-flag">| clip</span></pre>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="step-head">
+      <div class="step-dot" style="background:#8957e522;color:#8957e5;">4.2</div>
+      <div class="step-info">
+        <h3>Agregar la clave en GitHub.com</h3>
+        <p>Navega a la configuración de tu cuenta de GitHub y registra la clave pública.</p>
+      </div>
+    </div>
+    <div class="code-block">
+      <div class="code-header"><span class="code-lang">pasos en el navegador</span></div>
+      <pre><span class="c-out">1.</span> Inicia sesión en <span class="c-str">github.com</span>
+<span class="c-out">2.</span> Haz clic en tu avatar (arriba derecha) → <span class="c-arg">Settings</span>
+<span class="c-out">3.</span> En el menú izquierdo → <span class="c-arg">SSH and GPG keys</span>
+<span class="c-out">4.</span> Haz clic en <span class="c-arg">New SSH key</span>
+<span class="c-out">5.</span> Pon un nombre descriptivo (ej: <span class="c-str">"Laptop trabajo"</span>)
+<span class="c-out">6.</span> En el campo <span class="c-arg">Key</span>, pega tu clave pública
+<span class="c-out">7.</span> Haz clic en <span class="c-arg">Add SSH key</span> → confirma con tu contraseña</pre>
+    </div>
+  </div>
+
+  <div class="warn">
+    <span class="ico">⚠️</span>
+    <p><strong>Importante:</strong> la clave empieza con <code>ssh-ed25519 AAAA...</code> y termina con tu email. Copia <em>toda</em> la línea incluyendo el email al final. Si ves saltos de línea al pegar, asegúrate de que sea una sola línea continua.</p>
+  </div>
+
+  <div class="sep"></div>
+
+  <!-- ══════════════════════════════════ PASO 5 ══════════════════════════════════ -->
+  <div class="section-label">
+    <div class="section-num" style="background:#1abc9c22;color:#1abc9c;">5</div>
+    <div>
+      <h2>Probar la conexión SSH</h2>
+      <span class="section-sub">Verifica que todo está configurado correctamente antes de usarlo</span>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="step-head">
+      <div class="step-dot" style="background:#1abc9c22;color:#1abc9c;">5.1</div>
+      <div class="step-info">
+        <h3>Conectar a GitHub vía SSH</h3>
+        <p>Ejecuta este comando para verificar la autenticación. Si todo está bien, GitHub responderá con tu nombre de usuario.</p>
+      </div>
+    </div>
+    <div class="code-block">
+      <div class="code-header"><span class="code-lang">terminal</span></div>
+      <pre><span class="c-cmd">ssh</span> <span class="c-flag">-T</span> git@github.com
+
+<span class="c-comment"># Primera vez: acepta el fingerprint</span>
+<span class="c-out">The authenticity of host 'github.com (140.82.121.4)' can't be established.</span>
+<span class="c-out">Are you sure you want to continue connecting? (yes/no/[fingerprint]):</span> <span class="c-str">yes</span>
+
+<span class="c-comment"># Respuesta esperada (éxito):</span>
+<span class="c-out">Hi tunombreusuario! You've successfully authenticated, but GitHub does
+not provide shell access.</span></pre>
+    </div>
+  </div>
+
+  <div class="tip">
+    <span class="ico">✅</span>
+    <p><strong>¡Listo!</strong> Si ves el mensaje <em>"You've successfully authenticated"</em>, tu clave SSH está funcionando correctamente. Ahora puedes usar URLs SSH en todos tus repositorios.</p>
+  </div>
+
+  <div class="sep"></div>
+
+  <!-- ══════════════════════════════════ PASO 6 ══════════════════════════════════ -->
+  <div class="section-label">
+    <div class="section-num" style="background:#e3b34122;color:#e3b341;">6</div>
+    <div>
+      <h2>Configurar VS Code con Git + SSH</h2>
+      <span class="section-sub">VS Code detecta Git automáticamente y ofrece una interfaz gráfica completa</span>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="step-head">
+      <div class="step-dot" style="background:#e3b34122;color:#e3b341;">6.1</div>
+      <div class="step-info">
+        <h3>Verificar que VS Code detecta Git</h3>
+        <p>Abre VS Code y verifica la configuración desde la terminal integrada o el panel de configuración.</p>
+      </div>
+    </div>
+    <div class="code-block">
+      <div class="code-header"><span class="code-lang">terminal integrada de VS Code (Ctrl+`)</span></div>
+      <pre><span class="c-comment"># Confirmar que Git está disponible en VS Code</span>
+<span class="c-cmd">git</span> <span class="c-flag">--version</span>
+<span class="c-out">git version 2.44.0</span>
+
+<span class="c-comment"># Confirmar que el agente SSH está activo</span>
+<span class="c-cmd">ssh</span> <span class="c-flag">-T</span> git@github.com
+<span class="c-out">Hi tunombreusuario! You've successfully authenticated...</span></pre>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="step-head">
+      <div class="step-dot" style="background:#e3b34122;color:#e3b341;">6.2</div>
+      <div class="step-info">
+        <h3>Extensiones recomendadas para GitHub en VS Code</h3>
+        <p>Instala estas extensiones desde el Marketplace de VS Code (<code>Ctrl+Shift+X</code>).</p>
+      </div>
+    </div>
+    <div class="code-block">
+      <div class="code-header"><span class="code-lang">extensiones</span></div>
+      <pre><span class="c-out">GitHub Pull Requests</span>     <span class="c-comment">← revisar y crear PRs desde VS Code</span>
+  ID: <span class="c-str">github.vscode-pull-request-github</span>
+
+<span class="c-out">GitLens</span>                  <span class="c-comment">← historial de commits, blame, comparativas</span>
+  ID: <span class="c-str">eamodio.gitlens</span>
+
+<span class="c-out">Git Graph</span>                <span class="c-comment">← visualización gráfica del árbol de branches</span>
+  ID: <span class="c-str">mhutchie.git-graph</span></pre>
+    </div>
+  </div>
+
+  <div class="sep"></div>
+
+  <!-- ══════════════════════════════════ PASO 7 ══════════════════════════════════ -->
+  <div class="section-label">
+    <div class="section-num" style="background:#58a6ff22;color:#58a6ff;">7</div>
+    <div>
+      <h2>Clonar un repositorio con SSH</h2>
+      <span class="section-sub">Usa siempre la URL SSH (no HTTPS) para aprovechar tu configuración</span>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="step-head">
+      <div class="step-dot" style="background:#58a6ff22;color:#58a6ff;">7.1</div>
+      <div class="step-info">
+        <h3>Obtener la URL SSH del repositorio</h3>
+        <p>En GitHub, ve al repositorio → botón verde <strong>Code</strong> → pestaña <strong>SSH</strong> → copia la URL.</p>
+      </div>
+    </div>
+    <div class="code-block">
+      <div class="code-header"><span class="code-lang">formato de URL SSH</span></div>
+      <pre><span class="c-comment"># URL SSH (usar esta)</span>
+<span class="c-out">git@github.com:</span><span class="c-str">usuario/nombre-repo.git</span>
+
+<span class="c-comment"># URL HTTPS (no usar si tienes SSH configurado)</span>
+<span class="c-out">https://github.com/</span><span class="c-str">usuario/nombre-repo.git</span></pre>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="step-head">
+      <div class="step-dot" style="background:#58a6ff22;color:#58a6ff;">7.2</div>
+      <div class="step-info">
+        <h3>Clonar desde la terminal de VS Code</h3>
+      </div>
+    </div>
+    <div class="code-block">
+      <div class="code-header"><span class="code-lang">terminal integrada (Ctrl+`)</span></div>
+      <pre><span class="c-comment"># Clonar el repositorio</span>
+<span class="c-cmd">git clone</span> <span class="c-str">git@github.com:usuario/mi-proyecto.git</span>
+
+<span class="c-comment"># Entrar a la carpeta</span>
+<span class="c-cmd">cd</span> mi-proyecto
+
+<span class="c-comment"># Abrir en VS Code</span>
+<span class="c-cmd">code</span> .</pre>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="step-head">
+      <div class="step-dot" style="background:#58a6ff22;color:#58a6ff;">7.3</div>
+      <div class="step-info">
+        <h3>Clonar desde la paleta de comandos de VS Code</h3>
+        <p>También puedes clonar directamente desde la interfaz gráfica de VS Code.</p>
+      </div>
+    </div>
+    <div class="code-block">
+      <div class="code-header"><span class="code-lang">pasos en VS Code</span></div>
+      <pre><span class="c-out">1.</span> Abre la paleta de comandos: <span class="c-arg">Ctrl+Shift+P</span> (Windows/Linux) / <span class="c-arg">Cmd+Shift+P</span> (macOS)
+<span class="c-out">2.</span> Escribe: <span class="c-str">Git: Clone</span>
+<span class="c-out">3.</span> Pega la URL SSH: <span class="c-str">git@github.com:usuario/repo.git</span>
+<span class="c-out">4.</span> Selecciona la carpeta destino
+<span class="c-out">5.</span> Haz clic en "Open" cuando pregunte si abrir el repositorio clonado</pre>
+    </div>
+  </div>
+
+  <div class="sep"></div>
+
+  <!-- ══════════════════════════════════ PASO 8 ══════════════════════════════════ -->
+  <div class="section-label">
+    <div class="section-num" style="background:#3fb95022;color:#3fb950;">8</div>
+    <div>
+      <h2>Flujo de trabajo diario en VS Code</h2>
+      <span class="section-sub">Comandos esenciales para tu día a día usando la terminal y la interfaz gráfica</span>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="step-head">
+      <div class="step-dot" style="background:#3fb95022;color:#3fb950;">8.1</div>
+      <div class="step-info">
+        <h3>Ciclo completo: modificar → commit → push</h3>
+      </div>
+    </div>
+    <div class="code-block">
+      <div class="code-header"><span class="code-lang">terminal</span></div>
+      <pre><span class="c-comment"># 1. Actualizar tu rama local antes de trabajar</span>
+<span class="c-cmd">git pull</span> origin main
+
+<span class="c-comment"># 2. Crear una rama para tu feature</span>
+<span class="c-cmd">git checkout</span> <span class="c-flag">-b</span> feature/mi-funcionalidad
+
+<span class="c-comment"># 3. Ver qué archivos cambiaron</span>
+<span class="c-cmd">git status</span>
+
+<span class="c-comment"># 4. Agregar cambios al staging</span>
+<span class="c-cmd">git add</span> .                      <span class="c-comment"># todos los archivos</span>
+<span class="c-cmd">git add</span> src/componente.js      <span class="c-comment"># archivo específico</span>
+
+<span class="c-comment"># 5. Confirmar el commit</span>
+<span class="c-cmd">git commit</span> <span class="c-flag">-m</span> <span class="c-str">"feat: agrega componente de login"</span>
+
+<span class="c-comment"># 6. Subir al repositorio remoto (primera vez)</span>
+<span class="c-cmd">git push</span> <span class="c-flag">-u</span> origin feature/mi-funcionalidad
+
+<span class="c-comment"># 6b. Subir en pushes posteriores</span>
+<span class="c-cmd">git push</span></pre>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="step-head">
+      <div class="step-dot" style="background:#3fb95022;color:#3fb950;">8.2</div>
+      <div class="step-info">
+        <h3>Usar la interfaz gráfica de Source Control en VS Code</h3>
+        <p>La barra lateral de VS Code tiene un panel de control de versiones completo que reemplaza los comandos en la terminal.</p>
+      </div>
+    </div>
+    <div class="code-block">
+      <div class="code-header"><span class="code-lang">interfaz gráfica</span></div>
+      <pre><span class="c-out">Panel Source Control</span> (Ctrl+Shift+G):
+  ├── <span class="c-arg">Changes</span>         → archivos modificados (equivale a git status)
+  ├── <span class="c-arg">Staged Changes</span>  → archivos en staging (git add)
+  ├── Escribir mensaje y <span class="c-arg">Commit</span> (✓)   → git commit
+  └── <span class="c-arg">... → Push</span>       → git push
+
+<span class="c-out">Branch en la barra inferior</span> (izquierda):
+  └── Haz clic para cambiar, crear o publicar ramas</pre>
+    </div>
+  </div>
+
+  <div class="sep"></div>
+
+  <!-- ══════════════════════════════════ ATAJOS ══════════════════════════════════ -->
+  <div class="section-label">
+    <div class="section-num" style="background:#f8514922;color:#f85149;">⌨</div>
+    <div>
+      <h2>Atajos útiles de VS Code</h2>
+    </div>
+  </div>
+
+  <div class="shortcut-grid">
+    <div class="shortcut-row">
+      <span class="desc">Abrir terminal integrada</span>
+      <span class="kbd">Ctrl + `</span>
+    </div>
+    <div class="shortcut-row">
+      <span class="desc">Paleta de comandos</span>
+      <span class="kbd">Ctrl+Shift+P</span>
+    </div>
+    <div class="shortcut-row">
+      <span class="desc">Panel Source Control</span>
+      <span class="kbd">Ctrl+Shift+G</span>
+    </div>
+    <div class="shortcut-row">
+      <span class="desc">Ver cambios (diff) de archivo</span>
+      <span class="kbd">Clic en archivo modificado</span>
+    </div>
+    <div class="shortcut-row">
+      <span class="desc">Buscar en todos los archivos</span>
+      <span class="kbd">Ctrl+Shift+F</span>
+    </div>
+    <div class="shortcut-row">
+      <span class="desc">Cambiar de rama (branch)</span>
+      <span class="kbd">Clic en nombre rama (abajo)</span>
+    </div>
+    <div class="shortcut-row">
+      <span class="desc">Abrir Git Graph</span>
+      <span class="kbd">Ctrl+Shift+P → Git Graph</span>
+    </div>
+    <div class="shortcut-row">
+      <span class="desc">Clonar repositorio</span>
+      <span class="kbd">Ctrl+Shift+P → Git: Clone</span>
+    </div>
+  </div>
+
+  <div class="sep"></div>
+
+  <!-- ══════════════════════════════════ CHECKLIST ══════════════════════════════════ -->
+  <div class="section-label">
+    <div class="section-num" style="background:#8957e522;color:#8957e5;">✓</div>
+    <div>
+      <h2>Checklist de verificación</h2>
+      <span class="section-sub">Asegúrate de haber completado todos los pasos</span>
+    </div>
+  </div>
+
+  <ul class="checklist">
+    <li>Git instalado y verificado con <code>git --version</code></li>
+    <li>Nombre y email configurados con <code>git config --global</code></li>
+    <li>Par de claves SSH generado en <code>~/.ssh/id_ed25519</code> y <code>id_ed25519.pub</code></li>
+    <li>Clave privada agregada al agente SSH con <code>ssh-add</code></li>
+    <li>Clave pública copiada y registrada en GitHub → Settings → SSH keys</li>
+    <li>Conexión verificada con <code>ssh -T git@github.com</code> (responde con tu usuario)</li>
+    <li>VS Code detecta Git (panel Source Control activo)</li>
+    <li>Extensión <em>GitHub Pull Requests</em> instalada en VS Code</li>
+    <li>Repositorio clonado usando URL SSH (<code>git@github.com:...</code>)</li>
+    <li>Primer commit y push realizados desde VS Code sin pedir contraseña</li>
+  </ul>
+
+  <div class="tip" style="margin-top:24px;">
+    <span class="ico">🚀</span>
+    <p><strong>¡Configuración completa!</strong> A partir de ahora todos tus <code>git push</code>, <code>git pull</code> y <code>git clone</code> con URLs SSH funcionarán sin pedir contraseña. Solo necesitas hacer esta configuración una vez por máquina.</p>
+  </div>
+
+</div>
+
+<script>
+  // Copy button functionality
+  document.querySelectorAll('.copy-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const pre = btn.closest('.code-block').querySelector('pre');
+      const text = pre.innerText;
+      navigator.clipboard.writeText(text).then(() => {
+        btn.textContent = '¡Copiado!';
+        setTimeout(() => btn.textContent = 'Copiar', 1800);
+      });
+    });
+  });
+</script>
+</body>
+</html>

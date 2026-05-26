@@ -1,0 +1,1798 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Código de Producción en VS Code — Debugging, Linting y Testing</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #00D4AA;
+            --secondary: #1C7293;
+            --accent: #F96167;
+            --bg: #0a0e17;
+            --card: #131a2b;
+            --text: #e0e6ed;
+            --text-muted: #a0aac0;
+            --border: #1f2937;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            line-height: 1.6;
+        }
+
+        .container {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* SIDEBAR NAVIGATION */
+        .sidebar {
+            position: sticky;
+            top: 0;
+            width: 280px;
+            height: 100vh;
+            background-color: var(--card);
+            border-right: 1px solid var(--border);
+            overflow-y: auto;
+            padding: 24px 16px;
+            z-index: 100;
+        }
+
+        .sidebar-title {
+            font-size: 14px;
+            font-weight: 700;
+            text-transform: uppercase;
+            color: var(--primary);
+            margin-bottom: 16px;
+            padding: 0 8px;
+            letter-spacing: 0.05em;
+        }
+
+        .nav-section {
+            margin-bottom: 24px;
+        }
+
+        .nav-section-title {
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            margin-bottom: 8px;
+            padding: 0 8px;
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 12px;
+            margin-bottom: 6px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            color: var(--text-muted);
+            font-size: 14px;
+        }
+
+        .nav-item:hover {
+            background-color: rgba(0, 212, 170, 0.1);
+            color: var(--primary);
+        }
+
+        .nav-item.active {
+            background-color: rgba(0, 212, 170, 0.15);
+            color: var(--primary);
+            font-weight: 500;
+        }
+
+        .nav-item-checkbox {
+            width: 16px;
+            height: 16px;
+            border: 2px solid var(--border);
+            border-radius: 3px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            cursor: pointer;
+        }
+
+        .nav-item.completed .nav-item-checkbox {
+            background-color: var(--primary);
+            border-color: var(--primary);
+        }
+
+        .nav-item.completed .nav-item-checkbox::after {
+            content: '✓';
+            color: var(--bg);
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        /* MAIN CONTENT */
+        .main {
+            flex: 1;
+            overflow-y: auto;
+            padding: 40px 60px;
+            max-width: 1000px;
+        }
+
+        .step {
+            display: none;
+            animation: fadeIn 0.3s ease-in;
+        }
+
+        .step.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        h1 {
+            font-size: 36px;
+            font-weight: 700;
+            margin-bottom: 16px;
+            color: var(--primary);
+        }
+
+        h2 {
+            font-size: 28px;
+            font-weight: 700;
+            margin-top: 40px;
+            margin-bottom: 24px;
+            color: var(--secondary);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .step-number {
+            display: inline-block;
+            width: 40px;
+            height: 40px;
+            background-color: var(--primary);
+            color: var(--bg);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 18px;
+        }
+
+        h3 {
+            font-size: 16px;
+            font-weight: 600;
+            margin-top: 24px;
+            margin-bottom: 12px;
+            color: var(--text);
+        }
+
+        p {
+            margin-bottom: 16px;
+            color: var(--text-muted);
+            line-height: 1.7;
+        }
+
+        ul, ol {
+            margin-left: 24px;
+            margin-bottom: 16px;
+        }
+
+        li {
+            margin-bottom: 8px;
+            color: var(--text-muted);
+        }
+
+        /* CODE BLOCKS */
+        .code-block {
+            background-color: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            margin: 20px 0;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .code-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background-color: rgba(0, 212, 170, 0.08);
+            padding: 12px 16px;
+            border-bottom: 1px solid var(--border);
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--primary);
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .code-filename {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .code-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .copy-btn {
+            padding: 6px 12px;
+            background-color: rgba(0, 212, 170, 0.15);
+            border: 1px solid var(--primary);
+            border-radius: 4px;
+            color: var(--primary);
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 500;
+            transition: all 0.2s ease;
+            font-family: 'Inter', sans-serif;
+        }
+
+        .copy-btn:hover {
+            background-color: var(--primary);
+            color: var(--bg);
+        }
+
+        .copy-btn.copied {
+            background-color: var(--primary);
+            color: var(--bg);
+            border-color: var(--primary);
+        }
+
+        pre {
+            padding: 16px;
+            overflow-x: auto;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 13px;
+            line-height: 1.5;
+        }
+
+        code {
+            color: var(--text);
+        }
+
+        /* CARDS */
+        .info-card, .success-card, .warning-card {
+            border-radius: 8px;
+            padding: 16px;
+            margin: 20px 0;
+            border-left: 4px solid;
+            background-color: rgba(0, 212, 170, 0.05);
+        }
+
+        .success-card {
+            border-color: var(--primary);
+        }
+
+        .warning-card {
+            border-color: var(--accent);
+            background-color: rgba(249, 97, 103, 0.05);
+        }
+
+        .card-title {
+            font-weight: 600;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+
+        .success-card .card-title {
+            color: var(--primary);
+        }
+
+        .warning-card .card-title {
+            color: var(--accent);
+        }
+
+        .card-content {
+            font-size: 13px;
+            color: var(--text-muted);
+            line-height: 1.6;
+        }
+
+        /* QUIZ */
+        .quiz-checkpoint {
+            background-color: var(--card);
+            border: 2px solid var(--secondary);
+            border-radius: 8px;
+            padding: 24px;
+            margin: 30px 0;
+        }
+
+        .quiz-title {
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--secondary);
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .quiz-title::before {
+            content: '❓';
+            font-size: 20px;
+        }
+
+        .quiz-question {
+            margin-bottom: 16px;
+        }
+
+        .quiz-q-text {
+            font-weight: 600;
+            margin-bottom: 12px;
+            color: var(--text);
+        }
+
+        .quiz-options {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .quiz-option {
+            padding: 10px 12px;
+            background-color: rgba(28, 114, 147, 0.1);
+            border: 1px solid var(--secondary);
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-size: 13px;
+            color: var(--text-muted);
+            position: relative;
+            padding-left: 32px;
+        }
+
+        .quiz-option::before {
+            content: '';
+            position: absolute;
+            left: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 14px;
+            height: 14px;
+            border: 2px solid var(--secondary);
+            border-radius: 50%;
+        }
+
+        .quiz-option:hover {
+            background-color: rgba(28, 114, 147, 0.2);
+            border-color: var(--primary);
+        }
+
+        .quiz-option.selected::before {
+            background-color: var(--secondary);
+        }
+
+        .quiz-option.correct {
+            background-color: rgba(0, 212, 170, 0.15);
+            border-color: var(--primary);
+            color: var(--primary);
+        }
+
+        .quiz-option.incorrect {
+            background-color: rgba(249, 97, 103, 0.15);
+            border-color: var(--accent);
+            color: var(--accent);
+        }
+
+        .quiz-feedback {
+            margin-top: 12px;
+            padding: 12px;
+            border-radius: 6px;
+            font-size: 13px;
+            display: none;
+        }
+
+        .quiz-feedback.show {
+            display: block;
+        }
+
+        .quiz-feedback.correct {
+            background-color: rgba(0, 212, 170, 0.15);
+            color: var(--primary);
+        }
+
+        .quiz-feedback.incorrect {
+            background-color: rgba(249, 97, 103, 0.15);
+            color: var(--accent);
+        }
+
+        /* NAVIGATION BUTTONS */
+        .button-group {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 40px;
+            gap: 12px;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border-radius: 6px;
+            border: none;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-family: 'Inter', sans-serif;
+        }
+
+        .btn-primary {
+            background-color: var(--primary);
+            color: var(--bg);
+        }
+
+        .btn-primary:hover {
+            opacity: 0.9;
+            transform: translateY(-2px);
+        }
+
+        .btn-secondary {
+            background-color: rgba(0, 212, 170, 0.15);
+            color: var(--primary);
+            border: 1px solid var(--primary);
+        }
+
+        .btn-secondary:hover {
+            background-color: rgba(0, 212, 170, 0.25);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        /* PROGRESS */
+        .progress-bar {
+            position: sticky;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background-color: var(--border);
+            z-index: 50;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background-color: var(--primary);
+            transition: width 0.3s ease;
+            width: 0%;
+        }
+
+        /* RESPONSIVE */
+        @media (max-width: 1200px) {
+            .main {
+                padding: 30px 40px;
+            }
+        }
+
+        @media (max-width: 900px) {
+            .sidebar {
+                width: 220px;
+                padding: 16px 12px;
+            }
+
+            .main {
+                padding: 24px 30px;
+            }
+
+            h1 {
+                font-size: 28px;
+            }
+
+            h2 {
+                font-size: 22px;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                flex-direction: column;
+            }
+
+            .sidebar {
+                width: 100%;
+                height: auto;
+                border-right: none;
+                border-bottom: 1px solid var(--border);
+                position: relative;
+                overflow: visible;
+                padding: 16px;
+            }
+
+            .main {
+                padding: 20px;
+            }
+
+            h1 {
+                font-size: 24px;
+            }
+
+            h2 {
+                font-size: 18px;
+            }
+
+            .button-group {
+                flex-direction: column;
+            }
+        }
+
+        /* SCROLLBAR STYLING */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background-color: var(--card);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background-color: var(--border);
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background-color: var(--primary);
+        }
+
+        /* UTILITY */
+        .highlight {
+            color: var(--primary);
+            font-weight: 600;
+        }
+
+        .text-center {
+            text-align: center;
+        }
+
+        .mt-2 {
+            margin-top: 16px;
+        }
+    </style>
+</head>
+<body>
+    <div class="progress-bar">
+        <div class="progress-fill" id="progressFill"></div>
+    </div>
+
+    <div class="container">
+        <!-- SIDEBAR -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-title">🚀 Workshop</div>
+
+            <div class="nav-section">
+                <div class="nav-section-title">Pasos</div>
+                <div class="nav-item active" data-step="0" onclick="goToStep(0)">
+                    <div class="nav-item-checkbox"></div>
+                    <span>Paso 1: Linting & Formatting</span>
+                </div>
+                <div class="nav-item" data-step="1" onclick="goToStep(1)">
+                    <div class="nav-item-checkbox"></div>
+                    <span>Paso 2: Estructura del Proyecto</span>
+                </div>
+                <div class="nav-item" data-step="2" onclick="goToStep(2)">
+                    <div class="nav-item-checkbox"></div>
+                    <span>Paso 3: Módulo de Ingesta</span>
+                </div>
+                <div class="nav-item" data-step="3" onclick="goToStep(3)">
+                    <div class="nav-item-checkbox"></div>
+                    <span>Paso 4: Feature Engineering</span>
+                </div>
+                <div class="nav-item" data-step="4" onclick="goToStep(4)">
+                    <div class="nav-item-checkbox"></div>
+                    <span>Paso 5: Debugging en VS Code</span>
+                </div>
+                <div class="nav-item" data-step="5" onclick="goToStep(5)">
+                    <div class="nav-item-checkbox"></div>
+                    <span>Paso 6: MLflow Local</span>
+                </div>
+                <div class="nav-item" data-step="6" onclick="goToStep(6)">
+                    <div class="nav-item-checkbox"></div>
+                    <span>Paso 7: Testing con Pytest</span>
+                </div>
+                <div class="nav-item" data-step="7" onclick="goToStep(7)">
+                    <div class="nav-item-checkbox"></div>
+                    <span>Paso 8: Pipeline Completo</span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- MAIN CONTENT -->
+        <main class="main">
+            <!-- PASO 1 -->
+            <div class="step active" data-step="0">
+                <h1>🔧 Código de Producción en VS Code</h1>
+                <p style="font-size: 16px; color: var(--text); margin-bottom: 24px;">
+                    Debugging, Linting y Testing Local
+                </p>
+
+                <h2><span class="step-number">1</span> Configurar Linting y Formatting en VS Code</h2>
+
+                <h3>Instalar herramientas de linting y formatting</h3>
+                <p>Primero, crea un virtual environment e instala las herramientas:</p>
+
+                <div class="code-block">
+                    <div class="code-header">
+                        <span class="code-filename">📦 Terminal</span>
+                        <div class="code-actions">
+                            <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+                        </div>
+                    </div>
+                    <pre><code>python -m venv .venv
+source .venv/bin/activate  # En Windows: .venv\Scripts\activate
+
+pip install flake8 black isort mypy</code></pre>
+                </div>
+
+                <h3>Crear setup.cfg</h3>
+                <p>Configura las reglas de linting:</p>
+
+                <div class="code-block">
+                    <div class="code-header">
+                        <span class="code-filename">setup.cfg</span>
+                        <div class="code-actions">
+                            <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+                        </div>
+                    </div>
+                    <pre><code>[flake8]
+max-line-length = 120
+exclude = .venv,__pycache__,build
+ignore = E203,W503
+
+[mypy]
+python_version = 3.10
+ignore_missing_imports = True</code></pre>
+                </div>
+
+                <h3>Crear pyproject.toml</h3>
+                <p>Configura Black e isort para formatting automático:</p>
+
+                <div class="code-block">
+                    <div class="code-header">
+                        <span class="code-filename">pyproject.toml</span>
+                        <div class="code-actions">
+                            <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+                        </div>
+                    </div>
+                    <pre><code>[tool.black]
+line-length = 120
+target-version = ['py310']
+
+[tool.isort]
+profile = "black"
+line_length = 120</code></pre>
+                </div>
+
+                <h3>Configurar VS Code</h3>
+                <p>Abre <span class="highlight">Cmd + Shift + P</span> (o Ctrl + Shift + P en Linux/Windows) y busca "Preferences: Open Settings (JSON)". Agrega:</p>
+
+                <div class="code-block">
+                    <div class="code-header">
+                        <span class="code-filename">.vscode/settings.json</span>
+                        <div class="code-actions">
+                            <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+                        </div>
+                    </div>
+                    <pre><code>{
+    "python.defaultInterpreterPath": "${workspaceFolder}/.venv/bin/python",
+    "[python]": {
+        "editor.defaultFormatter": "ms-python.black-formatter",
+        "editor.formatOnSave": true,
+        "editor.codeActionsOnSave": {
+            "source.fixAll": "explicit",
+            "source.organizeImports": "explicit"
+        }
+    },
+    "python.linting.enabled": true,
+    "python.linting.flake8Enabled": true,
+    "python.linting.pylintEnabled": false,
+    "python.linting.mypyEnabled": true
+}</code></pre>
+                </div>
+
+                <div class="success-card">
+                    <div class="card-title">✨ Verificación</div>
+                    <div class="card-content">
+                        Crea un archivo Python con formato irregular, guárdalo, y verás que se formatea automáticamente siguiendo las reglas de Black. Los errores de linting aparecerán como ondulaciones rojas bajo el código.
+                    </div>
+                </div>
+
+                <!-- QUIZ CHECKPOINT 1 -->
+                <div class="quiz-checkpoint">
+                    <div class="quiz-title">Quiz Checkpoint</div>
+                    <div class="quiz-question">
+                        <div class="quiz-q-text">1. ¿Cuál es el propósito principal de black en este workflow?</div>
+                        <div class="quiz-options">
+                            <div class="quiz-option" onclick="selectQuizOption(this, 'correct')">
+                                Formatear el código automáticamente según estándares
+                            </div>
+                            <div class="quiz-option" onclick="selectQuizOption(this, 'incorrect')">
+                                Compilar el código a bytecode
+                            </div>
+                            <div class="quiz-option" onclick="selectQuizOption(this, 'incorrect')">
+                                Ejecutar tests automáticamente
+                            </div>
+                        </div>
+                        <div class="quiz-feedback"></div>
+                    </div>
+                    <div class="quiz-question mt-2">
+                        <div class="quiz-q-text">2. ¿Qué hace flake8?</div>
+                        <div class="quiz-options">
+                            <div class="quiz-option" onclick="selectQuizOption(this, 'incorrect')">
+                                Formatea el código automáticamente
+                            </div>
+                            <div class="quiz-option" onclick="selectQuizOption(this, 'correct')">
+                                Detecta errores de estilo y problemas de código
+                            </div>
+                            <div class="quiz-option" onclick="selectQuizOption(this, 'incorrect')">
+                                Gestiona dependencias del proyecto
+                            </div>
+                        </div>
+                        <div class="quiz-feedback"></div>
+                    </div>
+                    <div class="quiz-question mt-2">
+                        <div class="quiz-q-text">3. ¿Cuál es el beneficio de usar type hints con mypy?</div>
+                        <div class="quiz-options">
+                            <div class="quiz-option" onclick="selectQuizOption(this, 'correct')">
+                                Detectar errores de tipo antes de ejecutar el código
+                            </div>
+                            <div class="quiz-option" onclick="selectQuizOption(this, 'incorrect')">
+                                Aumentar la velocidad de ejecución
+                            </div>
+                            <div class="quiz-option" onclick="selectQuizOption(this, 'incorrect')">
+                                Reducir el tamaño del archivo
+                            </div>
+                        </div>
+                        <div class="quiz-feedback"></div>
+                    </div>
+                </div>
+
+                <div class="button-group">
+                    <button class="btn btn-secondary" disabled>← Anterior</button>
+                    <button class="btn btn-primary" onclick="goToStep(1)">Siguiente →</button>
+                </div>
+            </div>
+
+            <!-- PASO 2 -->
+            <div class="step" data-step="1">
+                <h2><span class="step-number">2</span> Estructura del Proyecto ML</h2>
+
+                <p>Crea una estructura organizada para tu proyecto. Abre una terminal en VS Code (Ctrl + `) y ejecuta:</p>
+
+                <div class="code-block">
+                    <div class="code-header">
+                        <span class="code-filename">📦 Terminal</span>
+                        <div class="code-actions">
+                            <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+                        </div>
+                    </div>
+                    <pre><code>mkdir -p mlops-proyecto/{src/{data,features,models},tests,configs,model,data/raw}
+cd mlops-proyecto
+
+# Crear archivos __init__.py
+touch src/__init__.py
+touch src/data/__init__.py
+touch src/features/__init__.py
+touch src/models/__init__.py
+touch tests/__init__.py
+
+# Abrir en VS Code
+code .</code></pre>
+                </div>
+
+                <h3>Estructura final</h3>
+                <p>Tu proyecto debería verse así en el explorador de VS Code:</p>
+
+                <div class="code-block">
+                    <div class="code-header">
+                        <span class="code-filename">📁 Estructura</span>
+                        <div class="code-actions">
+                            <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+                        </div>
+                    </div>
+                    <pre><code>mlops-proyecto/
+├── src/
+│   ├── __init__.py
+│   ├── data/
+│   │   ├── __init__.py
+│   │   └── ingestion.py
+│   ├── features/
+│   │   ├── __init__.py
+│   │   └── engineering.py
+│   └── models/
+│       ├── __init__.py
+│       └── train.py
+├── tests/
+│   ├── __init__.py
+│   └── test_features.py
+├── configs/
+│   └── config.yaml
+├── data/
+│   └── raw/
+├── model/
+├── main.py
+├── setup.cfg
+├── pyproject.toml
+└── .vscode/
+    └── settings.json</code></pre>
+                </div>
+
+                <div class="success-card">
+                    <div class="card-title">💡 Tip: File Explorer en VS Code</div>
+                    <div class="card-content">
+                        El explorador de archivos está en la barra lateral izquierda (ícono de carpeta). Puedes expandir/contraer carpetas, crear nuevos archivos, y renombrar fácilmente. Usa Ctrl + Click derecho para crear múltiples archivos a la vez.
+                    </div>
+                </div>
+
+                <div class="button-group">
+                    <button class="btn btn-secondary" onclick="goToStep(0)">← Anterior</button>
+                    <button class="btn btn-primary" onclick="goToStep(2)">Siguiente →</button>
+                </div>
+            </div>
+
+            <!-- PASO 3 -->
+            <div class="step" data-step="2">
+                <h2><span class="step-number">3</span> Módulo de Ingesta de Datos</h2>
+
+                <p>Crea el módulo de carga de datos con type hints y docstrings completos:</p>
+
+                <div class="code-block">
+                    <div class="code-header">
+                        <span class="code-filename">src/data/ingestion.py</span>
+                        <div class="code-actions">
+                            <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+                        </div>
+                    </div>
+                    <pre><code>import pandas as pd
+import logging
+from pathlib import Path
+from typing import Optional, Union
+
+logger = logging.getLogger(__name__)
+
+def load_data(
+    path: Union[str, Path],
+    format: str = "csv",
+    sample_frac: Optional[float] = None,
+) -> pd.DataFrame:
+    """Carga datos desde la ruta especificada.
+
+    Args:
+        path: Ruta al archivo de datos.
+        format: Formato del archivo ('csv', 'parquet').
+        sample_frac: Fraccion de datos a muestrear (0.0 a 1.0).
+
+    Returns:
+        DataFrame con los datos cargados.
+
+    Raises:
+        FileNotFoundError: Si la ruta no existe.
+        ValueError: Si el formato no es soportado.
+    """
+    path = Path(path)
+    if not path.exists():
+        raise FileNotFoundError(f"Archivo no encontrado: {path}")
+
+    logger.info(f"Cargando datos desde {path} (formato: {format})")
+
+    if format == "csv":
+        df = pd.read_csv(path)
+    elif format == "parquet":
+        df = pd.read_parquet(path)
+    else:
+        raise ValueError(f"Formato no soportado: {format}. Use 'csv' o 'parquet'.")
+
+    if sample_frac is not None:
+        df = df.sample(frac=sample_frac, random_state=42)
+        logger.info(f"Muestreo aplicado: {sample_frac*100}% de los datos")
+
+    logger.info(f"Datos cargados: {df.shape[0]} filas, {df.shape[1]} columnas")
+    return df</code></pre>
+                </div>
+
+                <h3>Características principales</h3>
+                <ul>
+                    <li><span class="highlight">Type hints:</span> Define tipos para argumentos y retorno (Union, Optional)</li>
+                    <li><span class="highlight">Docstring:</span> Documentación en formato NumPy explicando args, returns, y excepciones</li>
+                    <li><span class="highlight">Logging:</span> Registra acciones importantes para debugging</li>
+                    <li><span class="highlight">Error handling:</span> Lanza excepciones claras con mensajes descriptivos</li>
+                </ul>
+
+                <div class="success-card">
+                    <div class="card-title">✨ Hover en VS Code</div>
+                    <div class="card-content">
+                        Cuando hagas hover sobre la función load_data, VS Code mostrará el type signature, docstring y argumentos. Esto es posible gracias a los type hints y docstrings que agregamos.
+                    </div>
+                </div>
+
+                <!-- QUIZ CHECKPOINT 2 -->
+                <div class="quiz-checkpoint">
+                    <div class="quiz-title">Quiz Checkpoint</div>
+                    <div class="quiz-question">
+                        <div class="quiz-q-text">1. ¿Por qué usar type hints en Python?</div>
+                        <div class="quiz-options">
+                            <div class="quiz-option" onclick="selectQuizOption(this, 'correct')">
+                                Para documentar tipos y detectar errores con mypy antes de ejecutar
+                            </div>
+                            <div class="quiz-option" onclick="selectQuizOption(this, 'incorrect')">
+                                Porque Python requiere type hints obligatoriamente
+                            </div>
+                            <div class="quiz-option" onclick="selectQuizOption(this, 'incorrect')">
+                                Para hacer el código ejecutar más rápido
+                            </div>
+                        </div>
+                        <div class="quiz-feedback"></div>
+                    </div>
+                    <div class="quiz-question mt-2">
+                        <div class="quiz-q-text">2. ¿Cuál es el propósito del docstring?</div>
+                        <div class="quiz-options">
+                            <div class="quiz-option" onclick="selectQuizOption(this, 'incorrect')">
+                                Comentar el código para que sea más rápido
+                            </div>
+                            <div class="quiz-option" onclick="selectQuizOption(this, 'correct')">
+                                Documentar qué hace la función, sus argumentos, y lo que retorna
+                            </div>
+                            <div class="quiz-option" onclick="selectQuizOption(this, 'incorrect')">
+                                Reemplazar los comentarios de una sola línea
+                            </div>
+                        </div>
+                        <div class="quiz-feedback"></div>
+                    </div>
+                    <div class="quiz-question mt-2">
+                        <div class="quiz-q-text">3. ¿Qué ventaja tiene Union[str, Path] en la función load_data?</div>
+                        <div class="quiz-options">
+                            <div class="quiz-option" onclick="selectQuizOption(this, 'correct')">
+                                Acepta tanto strings como objetos Path, dándole flexibilidad al usuario
+                            </div>
+                            <div class="quiz-option" onclick="selectQuizOption(this, 'incorrect')">
+                                Mejora significativamente la velocidad de ejecución
+                            </div>
+                            <div class="quiz-option" onclick="selectQuizOption(this, 'incorrect')">
+                                Reemplaza la necesidad de validación de tipos
+                            </div>
+                        </div>
+                        <div class="quiz-feedback"></div>
+                    </div>
+                </div>
+
+                <div class="button-group">
+                    <button class="btn btn-secondary" onclick="goToStep(1)">← Anterior</button>
+                    <button class="btn btn-primary" onclick="goToStep(3)">Siguiente →</button>
+                </div>
+            </div>
+
+            <!-- PASO 4 -->
+            <div class="step" data-step="3">
+                <h2><span class="step-number">4</span> Feature Engineering con Type Hints</h2>
+
+                <p>Crea una clase para transformar datos con métodos fit/transform como sklearn:</p>
+
+                <div class="code-block">
+                    <div class="code-header">
+                        <span class="code-filename">src/features/engineering.py</span>
+                        <div class="code-actions">
+                            <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+                        </div>
+                    </div>
+                    <pre><code>import pandas as pd
+import numpy as np
+from sklearn.preprocessing import StandardScaler, LabelEncoder
+from typing import Tuple, List, Dict
+import logging
+
+logger = logging.getLogger(__name__)
+
+class FeatureEngineer:
+    """Pipeline de feature engineering."""
+
+    def __init__(self, numerical_cols: List[str], categorical_cols: List[str]):
+        self.numerical_cols = numerical_cols
+        self.categorical_cols = categorical_cols
+        self.scaler = StandardScaler()
+        self.encoders: Dict[str, LabelEncoder] = {}
+        self._is_fitted = False
+
+    def fit_transform(self, df: pd.DataFrame) -> pd.DataFrame:
+        """Ajusta y transforma los features."""
+        logger.info("Iniciando feature engineering (fit_transform)")
+        df = df.copy()
+
+        # Escalar numericas
+        df[self.numerical_cols] = self.scaler.fit_transform(
+            df[self.numerical_cols]
+        )
+
+        # Encodear categoricas
+        for col in self.categorical_cols:
+            self.encoders[col] = LabelEncoder()
+            df[col] = self.encoders[col].fit_transform(
+                df[col].astype(str)
+            )
+
+        self._is_fitted = True
+        logger.info(
+            f"Features transformados: {len(self.numerical_cols)} num, "
+            f"{len(self.categorical_cols)} cat"
+        )
+        return df
+
+    def transform(self, df: pd.DataFrame) -> pd.DataFrame:
+        """Transforma features usando ajustes previos."""
+        if not self._is_fitted:
+            raise RuntimeError(
+                "FeatureEngineer no ha sido ajustado. "
+                "Llama fit_transform() primero."
+            )
+        df = df.copy()
+        df[self.numerical_cols] = self.scaler.transform(
+            df[self.numerical_cols]
+        )
+        for col in self.categorical_cols:
+            df[col] = self.encoders[col].transform(
+                df[col].astype(str)
+            )
+        return df</code></pre>
+                </div>
+
+                <h3>Conceptos clave</h3>
+                <ul>
+                    <li><span class="highlight">Type hints en __init__:</span> Define las características numérica y categóricas</li>
+                    <li><span class="highlight">Dict[str, LabelEncoder]:</span> Dictionary con tipos específicos (key: str, value: LabelEncoder)</li>
+                    <li><span class="highlight">_is_fitted flag:</span> Asegura que transform() solo se llamue después de fit_transform()</li>
+                    <li><span class="highlight">Logging:</span> Proporciona información sobre lo que la clase está haciendo</li>
+                </ul>
+
+                <div class="button-group">
+                    <button class="btn btn-secondary" onclick="goToStep(2)">← Anterior</button>
+                    <button class="btn btn-primary" onclick="goToStep(4)">Siguiente →</button>
+                </div>
+            </div>
+
+            <!-- PASO 5 -->
+            <div class="step" data-step="4">
+                <h2><span class="step-number">5</span> Debugging Paso a Paso en VS Code</h2>
+
+                <p>VS Code tiene un poderoso debugger integrado. Crea la configuración de launch:</p>
+
+                <div class="code-block">
+                    <div class="code-header">
+                        <span class="code-filename">.vscode/launch.json</span>
+                        <div class="code-actions">
+                            <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+                        </div>
+                    </div>
+                    <pre><code>{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "Python: Current File",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${file}",
+            "console": "integratedTerminal",
+            "cwd": "${workspaceFolder}"
+        },
+        {
+            "name": "Python: Main Pipeline",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${workspaceFolder}/main.py",
+            "console": "integratedTerminal",
+            "cwd": "${workspaceFolder}"
+        },
+        {
+            "name": "Python: Pytest",
+            "type": "debugpy",
+            "request": "launch",
+            "module": "pytest",
+            "args": ["tests/", "-v"],
+            "console": "integratedTerminal",
+            "cwd": "${workspaceFolder}"
+        }
+    ]
+}</code></pre>
+                </div>
+
+                <h3>Cómo usar el debugger</h3>
+
+                <ol>
+                    <li><span class="highlight">Establecer breakpoints:</span> Haz clic en la línea izquierda del número de línea (aparecerá un punto rojo)</li>
+                    <li><span class="highlight">Iniciar sesión de debug:</span> Ve a Run → Start Debugging (o presiona F5)</li>
+                    <li><span class="highlight">Navegar:</span>
+                        <ul>
+                            <li>F10 = Step Over (salta a la siguiente línea)</li>
+                            <li>F11 = Step Into (entra en funciones)</li>
+                            <li>Shift + F11 = Step Out (sale de la función actual)</li>
+                            <li>F5 = Continue (ejecuta hasta el siguiente breakpoint)</li>
+                        </ul>
+                    </li>
+                    <li><span class="highlight">Variables:</span> En la pestaña "Variables" ves el estado de todas las variables en ese momento</li>
+                    <li><span class="highlight">Watch:</span> Agrega expresiones para monitorear en tiempo real</li>
+                </ol>
+
+                <div class="warning-card">
+                    <div class="card-title">⚠️ Debugging vs Print</div>
+                    <div class="card-content">
+                        Los breakpoints y el debuger son MUCHO más eficientes que usar print() statements. Puedes ver el estado de TODAS las variables sin modificar el código. Cuando acabes de debuggear, no necesitas limpiar prints que dejaste afuera.
+                    </div>
+                </div>
+
+                <h3>Ejemplo: Debuggear FeatureEngineer</h3>
+                <p>Crea un archivo de prueba temporal:</p>
+
+                <div class="code-block">
+                    <div class="code-header">
+                        <span class="code-filename">test_debug.py</span>
+                        <div class="code-actions">
+                            <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+                        </div>
+                    </div>
+                    <pre><code>import pandas as pd
+import numpy as np
+from src.features.engineering import FeatureEngineer
+
+# Crear datos de prueba
+np.random.seed(42)
+df = pd.DataFrame({
+    "age": np.random.randint(18, 70, 10),
+    "income": np.random.uniform(20000, 150000, 10),
+    "education": ["bachelor", "master"] * 5,
+})
+
+# Crear feature engineer
+fe = FeatureEngineer(
+    numerical_cols=["age", "income"],
+    categorical_cols=["education"]
+)
+
+# Agregar breakpoint aquí →
+result = fe.fit_transform(df)
+print(result)</code></pre>
+                </div>
+
+                <p>Coloca un breakpoint en la línea de <span class="highlight">result = fe.fit_transform(df)</span>, presiona F5, y verás el estado exacto de las variables.</p>
+
+                <!-- QUIZ CHECKPOINT 3 -->
+                <div class="quiz-checkpoint">
+                    <div class="quiz-title">Quiz Checkpoint</div>
+                    <div class="quiz-question">
+                        <div class="quiz-q-text">1. ¿Cuál es la ventaja principal del debugging sobre usar print()?</div>
+                        <div class="quiz-options">
+                            <div class="quiz-option" onclick="selectQuizOption(this, 'correct')">
+                                Inspeccionar el estado de TODAS las variables sin modificar el código
+                            </div>
+                            <div class="quiz-option" onclick="selectQuizOption(this, 'incorrect')">
+                                Es más rápido que ejecutar el programa
+                            </div>
+                            <div class="quiz-option" onclick="selectQuizOption(this, 'incorrect')">
+                                Solo funciona en VS Code
+                            </div>
+                        </div>
+                        <div class="quiz-feedback"></div>
+                    </div>
+                    <div class="quiz-question mt-2">
+                        <div class="quiz-q-text">2. ¿Qué hace F10 en el debugger?</div>
+                        <div class="quiz-options">
+                            <div class="quiz-option" onclick="selectQuizOption(this, 'correct')">
+                                Step Over: ejecuta la línea actual y se detiene en la siguiente
+                            </div>
+                            <div class="quiz-option" onclick="selectQuizOption(this, 'incorrect')">
+                                Step Into: entra en la función llamada
+                            </div>
+                            <div class="quiz-option" onclick="selectQuizOption(this, 'incorrect')">
+                                Continue: ejecuta hasta el próximo breakpoint
+                            </div>
+                        </div>
+                        <div class="quiz-feedback"></div>
+                    </div>
+                    <div class="quiz-question mt-2">
+                        <div class="quiz-q-text">3. ¿Cuál es el propósito de launch.json?</div>
+                        <div class="quiz-options">
+                            <div class="quiz-option" onclick="selectQuizOption(this, 'incorrect')">
+                                Ejecutar el código en producción
+                            </div>
+                            <div class="quiz-option" onclick="selectQuizOption(this, 'correct')">
+                                Definir configuraciones para iniciar sesiones de debug con distintos scripts
+                            </div>
+                            <div class="quiz-option" onclick="selectQuizOption(this, 'incorrect')">
+                                Guardar estado de variables
+                            </div>
+                        </div>
+                        <div class="quiz-feedback"></div>
+                    </div>
+                </div>
+
+                <div class="button-group">
+                    <button class="btn btn-secondary" onclick="goToStep(3)">← Anterior</button>
+                    <button class="btn btn-primary" onclick="goToStep(5)">Siguiente →</button>
+                </div>
+            </div>
+
+            <!-- PASO 6 -->
+            <div class="step" data-step="5">
+                <h2><span class="step-number">6</span> Training con MLflow Local</h2>
+
+                <p>Instala MLflow para trackear experimentos localmente:</p>
+
+                <div class="code-block">
+                    <div class="code-header">
+                        <span class="code-filename">📦 Terminal</span>
+                        <div class="code-actions">
+                            <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+                        </div>
+                    </div>
+                    <pre><code>pip install mlflow xgboost scikit-learn</code></pre>
+                </div>
+
+                <p>Crea el módulo de training:</p>
+
+                <div class="code-block">
+                    <div class="code-header">
+                        <span class="code-filename">src/models/train.py</span>
+                        <div class="code-actions">
+                            <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+                        </div>
+                    </div>
+                    <pre><code>import mlflow
+import mlflow.sklearn
+from sklearn.model_selection import cross_val_score
+from xgboost import XGBClassifier
+from typing import Dict, Any
+import logging
+
+logger = logging.getLogger(__name__)
+
+def train_model(
+    X_train, y_train,
+    params: Dict[str, Any],
+    experiment_name: str = "credit-risk"
+) -> XGBClassifier:
+    """Entrena modelo con tracking en MLflow local."""
+    mlflow.set_tracking_uri("http://localhost:5000")
+    mlflow.set_experiment(experiment_name)
+
+    with mlflow.start_run(run_name="xgboost-training"):
+        mlflow.log_params(params)
+
+        model = XGBClassifier(**params)
+        model.fit(X_train, y_train)
+
+        cv_scores = cross_val_score(
+            model, X_train, y_train, cv=5, scoring="roc_auc"
+        )
+        mlflow.log_metric("cv_auc_mean", cv_scores.mean())
+        mlflow.log_metric("cv_auc_std", cv_scores.std())
+
+        mlflow.sklearn.log_model(model, "model")
+        logger.info(
+            f"CV AUC: {cv_scores.mean():.4f} (+/- {cv_scores.std():.4f})"
+        )
+
+    return model</code></pre>
+                </div>
+
+                <h3>Usar MLflow UI</h3>
+
+                <div class="code-block">
+                    <div class="code-header">
+                        <span class="code-filename">📦 Terminal</span>
+                        <div class="code-actions">
+                            <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+                        </div>
+                    </div>
+                    <pre><code># Iniciar el servidor MLflow
+mlflow ui --host 127.0.0.1 --port 5000
+
+# Luego abre http://localhost:5000 en tu navegador
+# Verás todos los experimentos, runs, parámetros y métricas</code></pre>
+                </div>
+
+                <div class="success-card">
+                    <div class="card-title">📊 MLflow Tracking</div>
+                    <div class="card-content">
+                        MLflow almacena automáticamente todos los parámetros, métricas y modelos. Puedes comparar múltiples entrenamientos, visualizar gráficos, y descargar modelos entrenados. Esto es esencial en producción para auditar y reproducir resultados.
+                    </div>
+                </div>
+
+                <div class="button-group">
+                    <button class="btn btn-secondary" onclick="goToStep(4)">← Anterior</button>
+                    <button class="btn btn-primary" onclick="goToStep(6)">Siguiente →</button>
+                </div>
+            </div>
+
+            <!-- PASO 7 -->
+            <div class="step" data-step="6">
+                <h2><span class="step-number">7</span> Testing con Pytest en VS Code</h2>
+
+                <p>Instala pytest y sus herramientas:</p>
+
+                <div class="code-block">
+                    <div class="code-header">
+                        <span class="code-filename">📦 Terminal</span>
+                        <div class="code-actions">
+                            <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+                        </div>
+                    </div>
+                    <pre><code>pip install pytest pytest-cov</code></pre>
+                </div>
+
+                <p>Crea tests para el FeatureEngineer:</p>
+
+                <div class="code-block">
+                    <div class="code-header">
+                        <span class="code-filename">tests/test_features.py</span>
+                        <div class="code-actions">
+                            <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+                        </div>
+                    </div>
+                    <pre><code>import pytest
+import pandas as pd
+import numpy as np
+from src.features.engineering import FeatureEngineer
+
+@pytest.fixture
+def sample_data():
+    np.random.seed(42)
+    return pd.DataFrame({
+        "age": np.random.randint(18, 70, 100),
+        "income": np.random.uniform(20000, 150000, 100),
+        "credit_score": np.random.randint(300, 850, 100),
+        "education": np.random.choice(["bachelor", "master", "phd"], 100),
+        "employment_type": np.random.choice(["full_time", "part_time"], 100),
+    })
+
+@pytest.fixture
+def feature_engineer():
+    return FeatureEngineer(
+        numerical_cols=["age", "income", "credit_score"],
+        categorical_cols=["education", "employment_type"]
+    )
+
+def test_fit_transform_shape(feature_engineer, sample_data):
+    result = feature_engineer.fit_transform(sample_data)
+    assert result.shape == sample_data.shape
+
+def test_numerical_scaling(feature_engineer, sample_data):
+    result = feature_engineer.fit_transform(sample_data)
+    for col in feature_engineer.numerical_cols:
+        assert abs(result[col].mean()) < 0.1
+        assert abs(result[col].std() - 1.0) < 0.1
+
+def test_transform_without_fit(feature_engineer, sample_data):
+    with pytest.raises(RuntimeError, match="no ha sido ajustado"):
+        feature_engineer.transform(sample_data)
+
+def test_transform_consistency(feature_engineer, sample_data):
+    result_fit = feature_engineer.fit_transform(sample_data)
+    result_transform = feature_engineer.transform(sample_data)
+    pd.testing.assert_frame_equal(result_fit, result_transform)</code></pre>
+                </div>
+
+                <h3>Correr tests en VS Code</h3>
+
+                <ol>
+                    <li>Haz clic en el ícono de beaker (🧪) en la barra lateral (Testing)</li>
+                    <li>Verás todos los tests que detectó pytest</li>
+                    <li>Haz clic en uno para correrlo, o en "Run All Tests"</li>
+                    <li>Los tests que pasen mostrarán ✓, los que fallen mostrarán ✗</li>
+                </ol>
+
+                <p>También puedes ejecutar desde la terminal:</p>
+
+                <div class="code-block">
+                    <div class="code-header">
+                        <span class="code-filename">📦 Terminal</span>
+                        <div class="code-actions">
+                            <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+                        </div>
+                    </div>
+                    <pre><code># Ejecutar todos los tests
+pytest tests/ -v
+
+# Con reporte de cobertura
+pytest tests/ -v --cov=src --cov-report=term-missing
+
+# Generar reporte HTML
+pytest tests/ -v --cov=src --cov-report=html
+# Abre htmlcov/index.html en el navegador</code></pre>
+                </div>
+
+                <div class="success-card">
+                    <div class="card-title">✨ Fixtures en Pytest</div>
+                    <div class="card-content">
+                        Los @pytest.fixture proporcionan datos reutilizables para tests. En este caso, sample_data y feature_engineer se usan en múltiples tests. Esto evita repetir código de setup y asegura consistencia.
+                    </div>
+                </div>
+
+                <div class="warning-card">
+                    <div class="card-title">🎯 Code Coverage</div>
+                    <div class="card-content">
+                        El reporte de cobertura (--cov) muestra qué porcentaje de tu código es testeado. Idealmente, busca >80% de cobertura. Las líneas no testeadas aparecen marcadas en rojo en el reporte HTML.
+                    </div>
+                </div>
+
+                <!-- QUIZ CHECKPOINT 4 -->
+                <div class="quiz-checkpoint">
+                    <div class="quiz-title">Quiz Checkpoint</div>
+                    <div class="quiz-question">
+                        <div class="quiz-q-text">1. ¿Cuál es el propósito de @pytest.fixture?</div>
+                        <div class="quiz-options">
+                            <div class="quiz-option" onclick="selectQuizOption(this, 'correct')">
+                                Proporcionar datos reutilizables para múltiples tests
+                            </div>
+                            <div class="quiz-option" onclick="selectQuizOption(this, 'incorrect')">
+                                Ejecutar los tests en paralelo
+                            </div>
+                            <div class="quiz-option" onclick="selectQuizOption(this, 'incorrect')">
+                                Medir la cobertura de código
+                            </div>
+                        </div>
+                        <div class="quiz-feedback"></div>
+                    </div>
+                    <div class="quiz-question mt-2">
+                        <div class="quiz-q-text">2. ¿Qué indica --cov-report=html?</div>
+                        <div class="quiz-options">
+                            <div class="quiz-option" onclick="selectQuizOption(this, 'incorrect')">
+                                Ejecutar tests en modo HTML
+                            </div>
+                            <div class="quiz-option" onclick="selectQuizOption(this, 'correct')">
+                                Generar un reporte visual de cobertura en formato HTML
+                            </div>
+                            <div class="quiz-option" onclick="selectQuizOption(this, 'incorrect')">
+                                Almacenar los tests en un archivo HTML
+                            </div>
+                        </div>
+                        <div class="quiz-feedback"></div>
+                    </div>
+                    <div class="quiz-question mt-2">
+                        <div class="quiz-q-text">3. ¿Cuál es el beneficio de pytest.raises?</div>
+                        <div class="quiz-options">
+                            <div class="quiz-option" onclick="selectQuizOption(this, 'incorrect')">
+                                Prevenir que se lancen excepciones
+                            </div>
+                            <div class="quiz-option" onclick="selectQuizOption(this, 'correct')">
+                                Testear que el código lanza la excepción esperada
+                            </div>
+                            <div class="quiz-option" onclick="selectQuizOption(this, 'incorrect')">
+                                Registrar excepciones en logs
+                            </div>
+                        </div>
+                        <div class="quiz-feedback"></div>
+                    </div>
+                </div>
+
+                <div class="button-group">
+                    <button class="btn btn-secondary" onclick="goToStep(5)">← Anterior</button>
+                    <button class="btn btn-primary" onclick="goToStep(7)">Siguiente →</button>
+                </div>
+            </div>
+
+            <!-- PASO 8 -->
+            <div class="step" data-step="7">
+                <h2><span class="step-number">8</span> Pipeline Completo (main.py)</h2>
+
+                <p>Crea un script principal que orquesta todo:</p>
+
+                <div class="code-block">
+                    <div class="code-header">
+                        <span class="code-filename">main.py</span>
+                        <div class="code-actions">
+                            <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+                        </div>
+                    </div>
+                    <pre><code>from src.data.ingestion import load_data
+from src.features.engineering import FeatureEngineer
+from src.models.train import train_model
+from sklearn.model_selection import train_test_split
+from sklearn.datasets import make_classification
+import pandas as pd
+import logging
+import yaml
+import joblib
+
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s | %(name)s | %(levelname)s | %(message)s"
+)
+logger = logging.getLogger("pipeline")
+
+def run_pipeline():
+    # Load config
+    with open("configs/config.yaml") as f:
+        config = yaml.safe_load(f)
+
+    # Generate sample data (replace with real data loading)
+    X, y = make_classification(n_samples=1000, n_features=5, random_state=42)
+    df = pd.DataFrame(
+        X,
+        columns=["age", "income", "credit_score", "feature_4", "feature_5"]
+    )
+    df["education"] = pd.Series(["bachelor", "master", "phd"] * 334)[:1000]
+    df["employment_type"] = (
+        pd.Series(["full_time", "part_time"] * 500)[:1000]
+    )
+    df["target"] = y
+
+    logger.info(f"Datos cargados: {df.shape}")
+
+    # Feature Engineering
+    fe = FeatureEngineer(
+        numerical_cols=["age", "income", "credit_score"],
+        categorical_cols=["education", "employment_type"]
+    )
+    df_transformed = fe.fit_transform(df.drop(columns=["target"]))
+    df_transformed["target"] = y
+
+    # Split
+    X_final = df_transformed.drop(columns=["target"])
+    y_final = df_transformed["target"]
+    X_train, X_test, y_train, y_test = train_test_split(
+        X_final, y_final, test_size=0.2, random_state=42
+    )
+
+    logger.info(f"Train: {X_train.shape}, Test: {X_test.shape}")
+
+    # Train with MLflow
+    model = train_model(
+        X_train, y_train,
+        {"n_estimators": 100, "max_depth": 6, "learning_rate": 0.1}
+    )
+
+    # Save model locally
+    joblib.dump(model, "model/model.pkl")
+    logger.info("Modelo guardado en model/model.pkl")
+    logger.info("Pipeline completado!")
+
+if __name__ == "__main__":
+    run_pipeline()</code></pre>
+                </div>
+
+                <p>Crea el archivo de configuración:</p>
+
+                <div class="code-block">
+                    <div class="code-header">
+                        <span class="code-filename">configs/config.yaml</span>
+                        <div class="code-actions">
+                            <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+                        </div>
+                    </div>
+                    <pre><code>data:
+  raw_path: "data/raw/"
+  test_size: 0.2
+  random_state: 42
+
+features:
+  numerical: ["age", "income", "credit_score"]
+  categorical: ["education", "employment_type"]
+  target: "target"
+
+model:
+  params:
+    n_estimators: 100
+    max_depth: 6
+    learning_rate: 0.1</code></pre>
+                </div>
+
+                <p>Instala PyYAML para leer configuración:</p>
+
+                <div class="code-block">
+                    <div class="code-header">
+                        <span class="code-filename">📦 Terminal</span>
+                        <div class="code-actions">
+                            <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+                        </div>
+                    </div>
+                    <pre><code>pip install pyyaml joblib</code></pre>
+                </div>
+
+                <h3>Ejecutar el pipeline completo</h3>
+
+                <div class="code-block">
+                    <div class="code-header">
+                        <span class="code-filename">📦 Terminal</span>
+                        <div class="code-actions">
+                            <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+                        </div>
+                    </div>
+                    <pre><code># En una terminal, inicia MLflow
+mlflow ui --host 127.0.0.1 --port 5000
+
+# En otra terminal, ejecuta el pipeline
+python main.py
+
+# Luego visualiza los resultados en http://localhost:5000</code></pre>
+                </div>
+
+                <h3>Flujo completo</h3>
+
+                <ol>
+                    <li>Datos se cargan y se procesan (logging de información)</li>
+                    <li>Features se normalizan y se encodean con FeatureEngineer</li>
+                    <li>Datos se dividen en train/test</li>
+                    <li>Modelo se entrena y se trackea en MLflow</li>
+                    <li>Modelo se guarda en disco como .pkl</li>
+                </ol>
+
+                <div class="success-card">
+                    <div class="card-title">🎯 Checklist de Producción</div>
+                    <div class="card-content">
+                        ✓ Linting y formatting automático (Black, flake8)<br>
+                        ✓ Type hints y docstrings<br>
+                        ✓ Debugging con VS Code<br>
+                        ✓ Logging estructurado<br>
+                        ✓ Tests unitarios con pytest<br>
+                        ✓ Code coverage reporting<br>
+                        ✓ Tracking de experimentos con MLflow<br>
+                        ✓ Configuración externalizada en YAML
+                    </div>
+                </div>
+
+                <!-- QUIZ CHECKPOINT 5 -->
+                <div class="quiz-checkpoint">
+                    <div class="quiz-title">Quiz Final</div>
+                    <div class="quiz-question">
+                        <div class="quiz-q-text">1. ¿Por qué es importante externalizar la configuración en config.yaml?</div>
+                        <div class="quiz-options">
+                            <div class="quiz-option" onclick="selectQuizOption(this, 'correct')">
+                                Para cambiar parámetros sin modificar el código
+                            </div>
+                            <div class="quiz-option" onclick="selectQuizOption(this, 'incorrect')">
+                                Porque Python lo requiere
+                            </div>
+                            <div class="quiz-option" onclick="selectQuizOption(this, 'incorrect')">
+                                Para hacer el código más lento
+                            </div>
+                        </div>
+                        <div class="quiz-feedback"></div>
+                    </div>
+                    <div class="quiz-question mt-2">
+                        <div class="quiz-q-text">2. ¿Cuál es la ventaja de usar joblib.dump() para guardar modelos?</div>
+                        <div class="quiz-options">
+                            <div class="quiz-option" onclick="selectQuizOption(this, 'correct')">
+                                Guardar objetos Python complejos (como modelos) en disco
+                            </div>
+                            <div class="quiz-option" onclick="selectQuizOption(this, 'incorrect')">
+                                Ejecutar el modelo más rápido
+                            </div>
+                            <div class="quiz-option" onclick="selectQuizOption(this, 'incorrect')">
+                                Comprimir el modelo a formato ZIP
+                            </div>
+                        </div>
+                        <div class="quiz-feedback"></div>
+                    </div>
+                    <div class="quiz-question mt-2">
+                        <div class="quiz-q-text">3. ¿Cuál fue el flujo completo que implementamos?</div>
+                        <div class="quiz-options">
+                            <div class="quiz-option" onclick="selectQuizOption(this, 'correct')">
+                                Ingesta → Feature Engineering → Train/Test Split → Training → Guardado
+                            </div>
+                            <div class="quiz-option" onclick="selectQuizOption(this, 'incorrect')">
+                                Solo training del modelo
+                            </div>
+                            <div class="quiz-option" onclick="selectQuizOption(this, 'incorrect')">
+                                Descarga de datos de internet
+                            </div>
+                        </div>
+                        <div class="quiz-feedback"></div>
+                    </div>
+                </div>
+
+                <div class="success-card">
+                    <div class="card-title">🎓 Conclusión</div>
+                    <div class="card-content">
+                        Has aprendido a desarrollar código de producción en VS Code siguiendo mejores prácticas: linting automático, type hints, debugging eficiente, testing exhaustivo y tracking de experimentos. Estas herramientas son esenciales para trabajar en equipos y mantener código de calidad.
+                    </div>
+                </div>
+
+                <div class="button-group">
+                    <button class="btn btn-secondary" onclick="goToStep(6)">← Anterior</button>
+                    <button class="btn btn-secondary" disabled>Siguiente →</button>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        const steps = document.querySelectorAll('.step');
+        const navItems = document.querySelectorAll('.nav-item');
+        let currentStep = 0;
+
+        function goToStep(step) {
+            // Hide all steps
+            steps.forEach(s => s.classList.remove('active'));
+            // Remove active from all nav items
+            navItems.forEach(item => item.classList.remove('active'));
+
+            // Show selected step
+            steps[step].classList.add('active');
+            navItems[step].classList.add('active');
+
+            // Update progress bar
+            const progress = ((step + 1) / steps.length) * 100;
+            document.getElementById('progressFill').style.width = progress + '%';
+
+            currentStep = step;
+            window.scrollTo(0, 0);
+        }
+
+        function copyCode(button) {
+            const codeBlock = button.closest('.code-block');
+            const code = codeBlock.querySelector('code').textContent;
+
+            navigator.clipboard.writeText(code).then(() => {
+                const originalText = button.textContent;
+                button.textContent = '✓ Copiado';
+                button.classList.add('copied');
+
+                setTimeout(() => {
+                    button.textContent = originalText;
+                    button.classList.remove('copied');
+                }, 2000);
+            });
+        }
+
+        function selectQuizOption(element, correctnessType) {
+            const quizQuestion = element.closest('.quiz-question');
+            const options = quizQuestion.querySelectorAll('.quiz-option');
+            const feedback = quizQuestion.querySelector('.quiz-feedback');
+
+            // Don't allow multiple selections
+            if (element.classList.contains('selected')) return;
+
+            // Remove selected from other options
+            options.forEach(opt => opt.classList.remove('selected'));
+
+            // Mark selected
+            element.classList.add('selected');
+
+            // Show feedback
+            if (correctnessType === 'correct') {
+                element.classList.add('correct');
+                feedback.classList.add('show', 'correct');
+                feedback.textContent = '✓ ¡Correcto!';
+
+                // Mark nav item as completed
+                const stepElement = element.closest('.step');
+                const stepIndex = Array.from(steps).indexOf(stepElement);
+                navItems[stepIndex].classList.add('completed');
+            } else {
+                element.classList.add('incorrect');
+                feedback.classList.add('show', 'incorrect');
+                feedback.textContent = '✗ Intenta nuevamente';
+            }
+
+            // Disable other options
+            options.forEach(opt => {
+                opt.style.pointerEvents = 'none';
+                opt.style.opacity = '0.6';
+            });
+        }
+
+        // Initialize progress
+        document.getElementById('progressFill').style.width = '12.5%';
+    </script>
+</body>
+</html>

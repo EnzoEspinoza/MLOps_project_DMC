@@ -1,0 +1,35 @@
+artifact_path: mlflow-artifacts:/1/models/m-67989f54880c436f9af7a0ad8f797b28/artifacts
+flavors:
+  python_function:
+    data: model.ubj
+    env:
+      conda: conda.yaml
+      virtualenv: python_env.yaml
+    loader_module: mlflow.xgboost
+    python_version: 3.11.9
+  xgboost:
+    code: null
+    data: model.ubj
+    model_class: xgboost.sklearn.XGBClassifier
+    model_format: ubj
+    xgb_version: 3.2.0
+is_signature_from_type_hint: false
+mlflow_version: 3.12.0
+model_id: m-67989f54880c436f9af7a0ad8f797b28
+model_size_bytes: 254733
+model_uuid: m-67989f54880c436f9af7a0ad8f797b28
+prompts: null
+run_id: 1522d7cddeda4623a29d669dd09a540e
+signature:
+  inputs: '[{"type": "long", "name": "age", "required": true}, {"type": "double",
+    "name": "income", "required": true}, {"type": "long", "name": "credit_score",
+    "required": true}, {"type": "boolean", "name": "education_bachelor", "required":
+    true}, {"type": "boolean", "name": "education_master", "required": true}, {"type":
+    "boolean", "name": "education_phd", "required": true}, {"type": "boolean", "name":
+    "employment_type_full_time", "required": true}, {"type": "boolean", "name": "employment_type_part_time",
+    "required": true}, {"type": "boolean", "name": "employment_type_self_employed",
+    "required": true}]'
+  outputs: '[{"type": "tensor", "tensor-spec": {"dtype": "int64", "shape": [-1]}}]'
+  params: null
+type_hint_from_example: false
+utc_time_created: '2026-05-19 02:41:55.459466'

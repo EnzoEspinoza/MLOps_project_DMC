@@ -1,0 +1,2118 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Taller 3: FastAPI + Postman</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #00D4AA;
+            --secondary: #1C7293;
+            --accent: #F96167;
+            --bg: #0a0e17;
+            --card: #131a2b;
+            --text: #E8EEF5;
+            --text-muted: #8B95A5;
+            --border: #1F2A3D;
+            --success: #4CAF50;
+            --error: #FF6B6B;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            line-height: 1.6;
+            overflow-x: hidden;
+        }
+
+        /* Layout */
+        .container {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            position: fixed;
+            left: 0;
+            top: 0;
+            width: 280px;
+            height: 100vh;
+            background-color: var(--card);
+            border-right: 1px solid var(--border);
+            overflow-y: auto;
+            z-index: 100;
+            padding: 20px;
+        }
+
+        .sidebar::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .sidebar::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .sidebar::-webkit-scrollbar-thumb {
+            background: var(--primary);
+            border-radius: 3px;
+        }
+
+        .sidebar-header {
+            margin-bottom: 30px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .sidebar-header h2 {
+            font-size: 16px;
+            color: var(--primary);
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+
+        .sidebar-header p {
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 4px;
+            background-color: var(--border);
+            border-radius: 2px;
+            margin-top: 10px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background-color: var(--primary);
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        .nav-section {
+            margin-bottom: 25px;
+        }
+
+        .nav-section-title {
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            margin-bottom: 10px;
+        }
+
+        .nav-item {
+            padding: 12px 10px;
+            margin-bottom: 5px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-size: 13px;
+            color: var(--text-muted);
+            border-left: 3px solid transparent;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .nav-item:hover {
+            background-color: rgba(0, 212, 170, 0.1);
+            color: var(--primary);
+        }
+
+        .nav-item.active {
+            background-color: rgba(0, 212, 170, 0.2);
+            color: var(--primary);
+            border-left-color: var(--primary);
+            font-weight: 500;
+        }
+
+        .nav-item .step-number {
+            font-size: 11px;
+            opacity: 0.7;
+        }
+
+        .nav-item.completed::before {
+            content: "✓";
+            color: var(--success);
+            font-weight: 700;
+            margin-right: 6px;
+        }
+
+        /* Main Content */
+        .main {
+            margin-left: 280px;
+            flex: 1;
+            padding: 40px;
+            background: linear-gradient(135deg, var(--bg) 0%, #0f1420 100%);
+        }
+
+        /* Header */
+        .header {
+            margin-bottom: 40px;
+            padding-bottom: 30px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .header h1 {
+            font-size: 32px;
+            font-weight: 700;
+            margin-bottom: 10px;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .header p {
+            color: var(--text-muted);
+            font-size: 15px;
+        }
+
+        /* Step Container */
+        .step {
+            display: none;
+            animation: fadeIn 0.4s ease;
+        }
+
+        .step.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .step-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 30px;
+            gap: 15px;
+        }
+
+        .step-number-badge {
+            width: 50px;
+            height: 50px;
+            border-radius: 10px;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 24px;
+            color: var(--bg);
+        }
+
+        .step-header h2 {
+            font-size: 26px;
+            font-weight: 600;
+        }
+
+        .step-content {
+            display: flex;
+            flex-direction: column;
+            gap: 25px;
+        }
+
+        /* Cards */
+        .card {
+            background-color: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 20px;
+            transition: all 0.3s ease;
+        }
+
+        .card:hover {
+            border-color: var(--primary);
+            box-shadow: 0 0 30px rgba(0, 212, 170, 0.1);
+        }
+
+        .card-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 15px;
+            color: var(--primary);
+        }
+
+        /* Code Block */
+        .code-block {
+            background-color: #0a0e17;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 0;
+            overflow: hidden;
+            margin: 15px 0;
+        }
+
+        .code-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 15px;
+            background-color: rgba(0, 212, 170, 0.05);
+            border-bottom: 1px solid var(--border);
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        .code-filename {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 12px;
+            color: var(--primary);
+        }
+
+        .copy-btn {
+            background-color: rgba(0, 212, 170, 0.2);
+            border: 1px solid var(--primary);
+            color: var(--primary);
+            padding: 6px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 500;
+            transition: all 0.2s ease;
+            font-family: 'Inter', sans-serif;
+        }
+
+        .copy-btn:hover {
+            background-color: rgba(0, 212, 170, 0.3);
+            transform: translateY(-2px);
+        }
+
+        .copy-btn.copied {
+            background-color: var(--success);
+            border-color: var(--success);
+            color: white;
+        }
+
+        pre {
+            padding: 15px;
+            overflow-x: auto;
+            margin: 0;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 13px;
+            line-height: 1.5;
+        }
+
+        code {
+            color: var(--text);
+        }
+
+        /* Keyword Highlighting */
+        .keyword { color: #FF79C6; }
+        .string { color: #F1FA8C; }
+        .number { color: #BD93F9; }
+        .function { color: #8BE9FD; }
+        .comment { color: #6272A4; }
+        .class-name { color: #50FA7B; }
+
+        /* Section Content */
+        .section-text {
+            color: var(--text);
+            font-size: 14px;
+            line-height: 1.8;
+        }
+
+        .highlight-box {
+            background: rgba(0, 212, 170, 0.1);
+            border-left: 4px solid var(--primary);
+            padding: 15px;
+            border-radius: 6px;
+            margin: 15px 0;
+        }
+
+        .highlight-box strong {
+            color: var(--primary);
+        }
+
+        /* Checklist */
+        .checklist {
+            list-style: none;
+        }
+
+        .checklist li {
+            padding: 12px 15px;
+            margin: 8px 0;
+            background-color: rgba(0, 212, 170, 0.05);
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            border: 1px solid var(--border);
+        }
+
+        .checklist li:hover {
+            background-color: rgba(0, 212, 170, 0.1);
+        }
+
+        .checklist li input[type="checkbox"] {
+            cursor: pointer;
+            width: 18px;
+            height: 18px;
+            accent-color: var(--primary);
+        }
+
+        .checklist li.checked {
+            background-color: rgba(76, 175, 80, 0.1);
+            border-color: var(--success);
+        }
+
+        .checklist li.checked label {
+            text-decoration: line-through;
+            color: var(--text-muted);
+        }
+
+        /* Quiz */
+        .quiz-container {
+            background-color: var(--card);
+            border: 2px solid var(--secondary);
+            border-radius: 10px;
+            padding: 25px;
+            margin: 20px 0;
+        }
+
+        .quiz-question {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 20px;
+            color: var(--primary);
+        }
+
+        .quiz-options {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .quiz-option {
+            padding: 12px 15px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            cursor: pointer;
+            background-color: rgba(0, 212, 170, 0.05);
+            transition: all 0.2s ease;
+            font-size: 14px;
+        }
+
+        .quiz-option:hover {
+            background-color: rgba(0, 212, 170, 0.1);
+            border-color: var(--primary);
+        }
+
+        .quiz-option input[type="radio"] {
+            margin-right: 10px;
+            accent-color: var(--primary);
+            cursor: pointer;
+        }
+
+        .quiz-option label {
+            cursor: pointer;
+            width: 100%;
+        }
+
+        .quiz-submit {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 6px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 15px;
+            transition: all 0.3s ease;
+        }
+
+        .quiz-submit:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(0, 212, 170, 0.2);
+        }
+
+        .quiz-result {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 6px;
+            display: none;
+            font-weight: 500;
+        }
+
+        .quiz-result.correct {
+            background-color: rgba(76, 175, 80, 0.2);
+            color: var(--success);
+            border: 1px solid var(--success);
+        }
+
+        .quiz-result.incorrect {
+            background-color: rgba(255, 107, 107, 0.2);
+            color: var(--error);
+            border: 1px solid var(--error);
+        }
+
+        /* Two Column Layout */
+        .two-column {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin: 20px 0;
+        }
+
+        .two-column-full {
+            grid-column: 1 / -1;
+        }
+
+        /* Navigation Buttons */
+        .step-navigation {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 40px;
+            gap: 15px;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border-radius: 6px;
+            font-weight: 600;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: none;
+            font-family: 'Inter', sans-serif;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(0, 212, 170, 0.3);
+        }
+
+        .btn-secondary {
+            background-color: var(--card);
+            color: var(--primary);
+            border: 1px solid var(--primary);
+        }
+
+        .btn-secondary:hover {
+            background-color: rgba(0, 212, 170, 0.1);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* Responsive */
+        @media (max-width: 1200px) {
+            .two-column {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .sidebar {
+                transform: translateX(-100%);
+                transition: transform 0.3s ease;
+            }
+
+            .sidebar.open {
+                transform: translateX(0);
+            }
+
+            .main {
+                margin-left: 0;
+                padding: 20px;
+            }
+
+            .header h1 {
+                font-size: 24px;
+            }
+
+            .step-number-badge {
+                width: 40px;
+                height: 40px;
+                font-size: 18px;
+            }
+        }
+
+        /* Tabs */
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .tab-button {
+            padding: 12px 16px;
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            font-size: 14px;
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+            transition: all 0.2s ease;
+            font-weight: 500;
+        }
+
+        .tab-button.active {
+            color: var(--primary);
+            border-bottom-color: var(--primary);
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        /* Alert */
+        .alert {
+            padding: 15px;
+            border-radius: 6px;
+            margin: 15px 0;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .alert-info {
+            background-color: rgba(28, 114, 147, 0.2);
+            border: 1px solid var(--secondary);
+            color: var(--secondary);
+        }
+
+        .alert-warning {
+            background-color: rgba(249, 97, 103, 0.2);
+            border: 1px solid var(--accent);
+            color: var(--accent);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <h2>Taller 3</h2>
+                <p>FastAPI + Postman</p>
+                <div class="progress-bar">
+                    <div class="progress-fill" id="progressFill"></div>
+                </div>
+            </div>
+
+            <div class="nav-section">
+                <div class="nav-section-title">Pasos</div>
+                <div class="nav-item active" data-step="0">
+                    <span>Intro & Setup</span>
+                    <span class="step-number">1</span>
+                </div>
+                <div class="nav-item" data-step="1">
+                    <span>Schemas Pydantic</span>
+                    <span class="step-number">2</span>
+                </div>
+                <div class="nav-item" data-step="2">
+                    <span>Model Service</span>
+                    <span class="step-number">3</span>
+                </div>
+                <div class="nav-item" data-step="3">
+                    <span>API FastAPI</span>
+                    <span class="step-number">4</span>
+                </div>
+                <div class="nav-item" data-step="4">
+                    <span>Ejecutar Localmente</span>
+                    <span class="step-number">5</span>
+                </div>
+                <div class="nav-item" data-step="5">
+                    <span>Health Check</span>
+                    <span class="step-number">6</span>
+                </div>
+                <div class="nav-item" data-step="6">
+                    <span>Predicción Válida</span>
+                    <span class="step-number">7</span>
+                </div>
+                <div class="nav-item" data-step="7">
+                    <span>Casos de Error</span>
+                    <span class="step-number">8</span>
+                </div>
+                <div class="nav-item" data-step="8">
+                    <span>Postman Runner</span>
+                    <span class="step-number">9</span>
+                </div>
+                <div class="nav-item" data-step="9">
+                    <span>Testing Automático</span>
+                    <span class="step-number">10</span>
+                </div>
+                <div class="nav-item" data-step="10">
+                    <span>Exportar Collection</span>
+                    <span class="step-number">11</span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main">
+            <div class="header">
+                <h1>API REST Local con FastAPI en VS Code + Testing con Postman</h1>
+                <p>Aprende a construir APIs robustas, validadas y testadas localmente</p>
+            </div>
+
+            <!-- Step 1: Intro & Setup -->
+            <div class="step active" data-step="0">
+                <div class="step-header">
+                    <div class="step-number-badge">1</div>
+                    <h2>Introducción & Setup</h2>
+                </div>
+                <div class="step-content">
+                    <div class="card">
+                        <div class="card-title">Objetivo del Taller</div>
+                        <div class="section-text">
+                            <p>En este taller construiremos una API REST completa para predicción de riesgo crediticio usando:</p>
+                            <ul style="margin-top: 10px; margin-left: 20px;">
+                                <li><strong>FastAPI</strong>: Framework moderno y rápido para APIs</li>
+                                <li><strong>Pydantic</strong>: Validación de datos automática</li>
+                                <li><strong>VS Code</strong>: Editor con debugging integrado</li>
+                                <li><strong>Postman</strong>: Testing y documentación interactiva</li>
+                                <li><strong>pytest</strong>: Testing automatizado</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-title">Requisitos Previos</div>
+                        <ul class="checklist">
+                            <li><input type="checkbox"><label>Python 3.9+</label></li>
+                            <li><input type="checkbox"><label>VS Code instalado</label></li>
+                            <li><input type="checkbox"><label>Postman instalado</label></li>
+                            <li><input type="checkbox"><label>Git (opcional)</label></li>
+                        </ul>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-title">Estructura del Proyecto</div>
+                        <div class="code-block">
+                            <div class="code-header">
+                                <span class="code-filename">proyecto/</span>
+                            </div>
+                            <pre>ml-api/
+├── app/
+│   ├── __init__.py
+│   ├── main.py          # API principal
+│   ├── schemas.py       # Modelos Pydantic
+│   └── model.py         # Servicio del modelo
+├── model/
+│   └── model.pkl        # Modelo entrenado
+├── tests/
+│   └── test_api.py      # Tests con pytest
+├── requirements.txt
+└── .vscode/
+    └── launch.json      # Config debugging</pre>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-title">Instalación de Dependencias</div>
+                        <div class="code-block">
+                            <div class="code-header">
+                                <span class="code-filename">requirements.txt</span>
+                                <button class="copy-btn" onclick="copyCode('step0-req')">Copiar</button>
+                            </div>
+                            <pre id="step0-req">fastapi==0.104.1
+uvicorn==0.24.0
+pydantic==2.5.0
+pandas==2.0.3
+scikit-learn==1.3.2
+joblib==1.3.2
+pytest==7.4.3
+httpx==0.25.2</pre>
+                        </div>
+                        <div class="highlight-box">
+                            Instala con: <code style="background: rgba(0,0,0,0.3); padding: 2px 6px; border-radius: 3px;">pip install -r requirements.txt</code>
+                        </div>
+                    </div>
+
+                    <div class="step-navigation">
+                        <button class="btn btn-secondary" disabled>← Anterior</button>
+                        <button class="btn btn-primary" onclick="goToStep(1)">Siguiente →</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Step 2: Schemas Pydantic -->
+            <div class="step" data-step="1">
+                <div class="step-header">
+                    <div class="step-number-badge">2</div>
+                    <h2>Crear Schemas con Pydantic</h2>
+                </div>
+                <div class="step-content">
+                    <div class="alert alert-info">
+                        <span>ℹ️</span>
+                        <span>Pydantic valida datos automáticamente basado en type hints</span>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-title">PredictRequest: Validación de Entrada</div>
+                        <div class="code-block">
+                            <div class="code-header">
+                                <span class="code-filename">app/schemas.py (Parte 1)</span>
+                                <button class="copy-btn" onclick="copyCode('schema1')">Copiar</button>
+                            </div>
+                            <pre id="schema1"><span class="keyword">from</span> pydantic <span class="keyword">import</span> BaseModel, Field
+<span class="keyword">from</span> typing <span class="keyword">import</span> Optional
+<span class="keyword">import</span> uuid
+<span class="keyword">from</span> datetime <span class="keyword">import</span> datetime
+
+<span class="keyword">class</span> <span class="class-name">PredictRequest</span>(BaseModel):
+    age: <span class="class-name">int</span> = Field(..., ge=18, le=100,
+                      description=<span class="string">"Edad del cliente"</span>)
+    income: <span class="class-name">float</span> = Field(..., gt=0,
+                         description=<span class="string">"Ingreso anual en USD"</span>)
+    credit_score: <span class="class-name">int</span> = Field(..., ge=300, le=850,
+                             description=<span class="string">"Score crediticio"</span>)
+    education: <span class="class-name">str</span> = Field(...,
+                      description=<span class="string">"Nivel educativo"</span>)
+    employment_type: <span class="class-name">str</span> = Field(...,
+                            description=<span class="string">"Tipo de empleo"</span>)
+
+    <span class="keyword">class</span> <span class="class-name">Config</span>:
+        json_schema_extra = {
+            <span class="string">"example"</span>: {
+                <span class="string">"age"</span>: <span class="number">35</span>, <span class="string">"income"</span>: <span class="number">75000.0</span>,
+                <span class="string">"credit_score"</span>: <span class="number">720</span>,
+                <span class="string">"education"</span>: <span class="string">"bachelor"</span>,
+                <span class="string">"employment_type"</span>: <span class="string">"full_time"</span>
+            }
+        }</pre>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-title">PredictResponse: Estructura de Respuesta</div>
+                        <div class="code-block">
+                            <div class="code-header">
+                                <span class="code-filename">app/schemas.py (Parte 2)</span>
+                                <button class="copy-btn" onclick="copyCode('schema2')">Copiar</button>
+                            </div>
+                            <pre id="schema2"><span class="keyword">class</span> <span class="class-name">PredictResponse</span>(BaseModel):
+    request_id: <span class="class-name">str</span> = Field(
+        default_factory=<span class="keyword">lambda</span>: <span class="function">str</span>(uuid.uuid4())
+    )
+    prediction: <span class="class-name">int</span>
+    probability: <span class="class-name">float</span>
+    model_version: <span class="class-name">str</span>
+    timestamp: <span class="class-name">str</span> = Field(
+        default_factory=<span class="keyword">lambda</span>: datetime.utcnow().isoformat()
+    )
+
+<span class="keyword">class</span> <span class="class-name">HealthResponse</span>(BaseModel):
+    status: <span class="class-name">str</span> = <span class="string">"healthy"</span>
+    model_loaded: <span class="class-name">bool</span>
+    model_version: <span class="class-name">str</span>
+
+<span class="keyword">class</span> <span class="class-name">ErrorResponse</span>(BaseModel):
+    error: <span class="class-name">str</span>
+    detail: <span class="class-name">str</span>
+    request_id: <span class="class-name">str</span> = Field(
+        default_factory=<span class="keyword">lambda</span>: <span class="function">str</span>(uuid.uuid4())
+    )</pre>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-title">Puntos Clave</div>
+                        <ul style="margin-left: 20px; margin-top: 10px;">
+                            <li><code style="background: rgba(0,0,0,0.3); padding: 2px 6px; border-radius: 3px;">Field(...)</code> = campo obligatorio</li>
+                            <li><code style="background: rgba(0,0,0,0.3); padding: 2px 6px; border-radius: 3px;">ge=18, le=100</code> = rango válido</li>
+                            <li><code style="background: rgba(0,0,0,0.3); padding: 2px 6px; border-radius: 3px;">default_factory</code> = generar valores por defecto</li>
+                            <li><code style="background: rgba(0,0,0,0.3); padding: 2px 6px; border-radius: 3px;">json_schema_extra</code> = ejemplo en Swagger</li>
+                        </ul>
+                    </div>
+
+                    <div class="step-navigation">
+                        <button class="btn btn-secondary" onclick="goToStep(0)">← Anterior</button>
+                        <button class="btn btn-primary" onclick="goToStep(2)">Siguiente →</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Step 3: Model Service -->
+            <div class="step" data-step="2">
+                <div class="step-header">
+                    <div class="step-number-badge">3</div>
+                    <h2>Servicio del Modelo</h2>
+                </div>
+                <div class="step-content">
+                    <div class="alert alert-info">
+                        <span>ℹ️</span>
+                        <span>El ModelService encapsula la lógica de carga y predicción</span>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-title">Implementar ModelService</div>
+                        <div class="code-block">
+                            <div class="code-header">
+                                <span class="code-filename">app/model.py</span>
+                                <button class="copy-btn" onclick="copyCode('model1')">Copiar</button>
+                            </div>
+                            <pre id="model1"><span class="keyword">import</span> joblib
+<span class="keyword">import</span> logging
+<span class="keyword">from</span> pathlib <span class="keyword">import</span> Path
+<span class="keyword">import</span> pandas <span class="keyword">as</span> pd
+
+logger = logging.getLogger(__name__)
+
+<span class="keyword">class</span> <span class="class-name">ModelService</span>:
+    <span class="keyword">def</span> __init__(<span class="keyword">self</span>):
+        <span class="keyword">self</span>.model = <span class="keyword">None</span>
+        <span class="keyword">self</span>.feature_names = <span class="keyword">None</span>
+        <span class="keyword">self</span>.version = <span class="string">"1.0.0"</span>
+        <span class="keyword">self</span>.model_path = Path(<span class="string">"model/model.pkl"</span>)
+        <span class="keyword">self</span>.features_path = Path(<span class="string">"model/feature_names.pkl"</span>)
+
+    <span class="keyword">def</span> load(<span class="keyword">self</span>):
+        <span class="keyword">if</span> <span class="keyword">not</span> <span class="keyword">self</span>.model_path.exists():
+            <span class="keyword">raise</span> FileNotFoundError(
+                <span class="string">f"Modelo no encontrado en {self.model_path}"</span>
+            )
+        <span class="keyword">self</span>.model = joblib.load(<span class="keyword">self</span>.model_path)
+        <span class="keyword">self</span>.feature_names = joblib.load(<span class="keyword">self</span>.features_path)
+        logger.info(
+            <span class="string">f"Modelo v{self.version} cargado desde {self.model_path}"</span>
+        )
+
+    <span class="keyword">def</span> predict(<span class="keyword">self</span>, features: <span class="class-name">dict</span>) -> <span class="class-name">tuple</span>:
+        df = pd.DataFrame([features])
+        df = pd.get_dummies(df).reindex(
+            columns=<span class="keyword">self</span>.feature_names, fill_value=<span class="number">0</span>
+        )
+        prediction = <span class="function">int</span>(<span class="keyword">self</span>.model.predict(df)[<span class="number">0</span>])
+        probability = <span class="function">float</span>(
+            <span class="keyword">self</span>.model.predict_proba(df)[<span class="number">0</span>][<span class="number">1</span>]
+        )
+        <span class="keyword">return</span> prediction, probability
+
+<span class="comment"># Instancia singleton del servicio</span>
+model_service = ModelService()</pre>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-title">Estructura del Modelo Esperado</div>
+                        <div class="highlight-box">
+                            El archivo <code style="background: rgba(0,0,0,0.3); padding: 2px 6px; border-radius: 3px;">model/model.pkl</code> debe ser un modelo scikit-learn con:
+                            <ul style="margin-top: 10px; margin-left: 20px;">
+                                <li>Método <code style="background: rgba(0,0,0,0.3); padding: 2px 6px; border-radius: 3px;">predict()</code></li>
+                                <li>Método <code style="background: rgba(0,0,0,0.3); padding: 2px 6px; border-radius: 3px;">predict_proba()</code></li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-title">Crear modelo de prueba (Para Demo)</div>
+                        <div class="code-block">
+                            <div class="code-header">
+                                <span class="code-filename">setup_demo_model.py</span>
+                                <button class="copy-btn" onclick="copyCode('demo-model')">Copiar</button>
+                            </div>
+                            <pre id="demo-model"><span class="keyword">import</span> pandas <span class="keyword">as</span> pd
+<span class="keyword">from</span> sklearn.ensemble <span class="keyword">import</span> RandomForestClassifier
+<span class="keyword">from</span> sklearn.preprocessing <span class="keyword">import</span> LabelEncoder
+<span class="keyword">import</span> joblib
+<span class="keyword">from</span> pathlib <span class="keyword">import</span> Path
+
+<span class="comment"># Cargar dataset de credit risk</span>
+df = pd.read_csv(<span class="string">"credit_risk_dataset.csv"</span>)
+<span class="keyword">print</span>(<span class="string">f"Dataset: {df.shape[0]} registros, {df.shape[1]} columnas"</span>)
+
+<span class="comment"># Preparar features (one-hot encoding para categóricas)</span>
+X = pd.get_dummies(df.drop(<span class="string">"default"</span>, axis=<span class="number">1</span>))
+y = df[<span class="string">"default"</span>]
+
+<span class="comment"># Entrenar modelo</span>
+model = RandomForestClassifier(n_estimators=<span class="number">50</span>, random_state=<span class="number">42</span>)
+model.fit(X, y)
+<span class="keyword">print</span>(<span class="string">f"Accuracy: {model.score(X, y):.3f}"</span>)
+<span class="keyword">print</span>(<span class="string">f"Features: {list(X.columns)}"</span>)
+
+<span class="comment"># Guardar modelo y nombres de features</span>
+Path(<span class="string">"model"</span>).mkdir(exist_ok=<span class="keyword">True</span>)
+joblib.dump(model, <span class="string">"model/model.pkl"</span>)
+joblib.dump(list(X.columns), <span class="string">"model/feature_names.pkl"</span>)
+<span class="keyword">print</span>(<span class="string">"✓ Modelo guardado en model/model.pkl"</span>)</pre>
+                        </div>
+                    </div>
+
+                    <div class="step-navigation">
+                        <button class="btn btn-secondary" onclick="goToStep(1)">← Anterior</button>
+                        <button class="btn btn-primary" onclick="goToStep(3)">Siguiente →</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Step 4: API FastAPI -->
+            <div class="step" data-step="3">
+                <div class="step-header">
+                    <div class="step-number-badge">4</div>
+                    <h2>Crear la API con FastAPI</h2>
+                </div>
+                <div class="step-content">
+                    <div class="alert alert-info">
+                        <span>ℹ️</span>
+                        <span>FastAPI genera automáticamente documentación interactiva con Swagger UI</span>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-title">Configuración Básica</div>
+                        <div class="code-block">
+                            <div class="code-header">
+                                <span class="code-filename">app/main.py (Parte 1)</span>
+                                <button class="copy-btn" onclick="copyCode('main1')">Copiar</button>
+                            </div>
+                            <pre id="main1"><span class="keyword">import</span> time, logging, uuid
+<span class="keyword">from</span> contextlib <span class="keyword">import</span> asynccontextmanager
+<span class="keyword">from</span> fastapi <span class="keyword">import</span> FastAPI, HTTPException, Request
+<span class="keyword">from</span> fastapi.responses <span class="keyword">import</span> JSONResponse
+<span class="keyword">from</span> app.schemas <span class="keyword">import</span> (
+    PredictRequest, PredictResponse, HealthResponse, ErrorResponse
+)
+<span class="keyword">from</span> app.model <span class="keyword">import</span> model_service
+
+logging.basicConfig(
+    level=logging.INFO,
+    format=<span class="string">"%(asctime)s | %(levelname)s | %(message)s"</span>
+)
+logger = logging.getLogger(__name__)
+
+<span class="comment"># Lifespan: ejecutar código en startup/shutdown</span>
+@asynccontextmanager
+<span class="keyword">async</span> <span class="keyword">def</span> lifespan(app: FastAPI):
+    <span class="comment"># Startup</span>
+    logger.info(<span class="string">"Cargando modelo..."</span>)
+    model_service.load()
+    logger.info(<span class="string">"Modelo cargado!"</span>)
+    <span class="keyword">yield</span>
+    <span class="comment"># Shutdown</span>
+    logger.info(<span class="string">"Apagando API"</span>)
+
+<span class="comment"># Crear aplicación FastAPI</span>
+app = FastAPI(
+    title=<span class="string">"ML Credit Risk API"</span>,
+    description=<span class="string">"API local para predicción de riesgo crediticio"</span>,
+    version=<span class="string">"1.0.0"</span>,
+    lifespan=lifespan
+)</pre>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-title">Endpoints de la API</div>
+                        <div class="code-block">
+                            <div class="code-header">
+                                <span class="code-filename">app/main.py (Parte 2)</span>
+                                <button class="copy-btn" onclick="copyCode('main2')">Copiar</button>
+                            </div>
+                            <pre id="main2"><span class="comment"># GET /health</span>
+@app.get(<span class="string">"/health"</span>, response_model=HealthResponse)
+<span class="keyword">async</span> <span class="keyword">def</span> health():
+    <span class="keyword">return</span> HealthResponse(
+        model_loaded=model_service.model <span class="keyword">is</span> <span class="keyword">not</span> <span class="keyword">None</span>,
+        model_version=model_service.version
+    )
+
+<span class="comment"># POST /v1/predict</span>
+@app.post(<span class="string">"/v1/predict"</span>, response_model=PredictResponse)
+<span class="keyword">async</span> <span class="keyword">def</span> predict(request: PredictRequest):
+    request_id = <span class="function">str</span>(uuid.uuid4())
+    start = time.time()
+    <span class="keyword">try</span>:
+        features = request.model_dump()
+        prediction, probability = model_service.predict(features)
+        latency = (time.time() - start) * <span class="number">1000</span>
+
+        logger.info(
+            <span class="string">f"request_id={request_id} | pred={prediction} | "</span>
+            <span class="string">f"prob={probability:.4f} | latency={latency:.1f}ms"</span>
+        )
+
+        <span class="keyword">return</span> PredictResponse(
+            request_id=request_id,
+            prediction=prediction,
+            probability=<span class="function">round</span>(probability, <span class="number">4</span>),
+            model_version=model_service.version
+        )
+    <span class="keyword">except</span> Exception <span class="keyword">as</span> e:
+        logger.error(<span class="string">f"request_id={request_id} | error={str(e)}"</span>)
+        <span class="keyword">raise</span> HTTPException(status_code=<span class="number">500</span>, detail=<span class="function">str</span>(e))
+
+<span class="comment"># Error handler personalizado</span>
+@app.exception_handler(HTTPException)
+<span class="keyword">async</span> <span class="keyword">def</span> http_exception_handler(request: Request, exc: HTTPException):
+    <span class="keyword">return</span> JSONResponse(
+        status_code=exc.status_code,
+        content=ErrorResponse(
+            error=<span class="string">f"HTTP {exc.status_code}"</span>,
+            detail=exc.detail
+        ).model_dump()
+    )</pre>
+                        </div>
+                    </div>
+
+                    <div class="step-navigation">
+                        <button class="btn btn-secondary" onclick="goToStep(2)">← Anterior</button>
+                        <button class="btn btn-primary" onclick="goToStep(4)">Siguiente →</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Step 5: Ejecutar Localmente -->
+            <div class="step" data-step="4">
+                <div class="step-header">
+                    <div class="step-number-badge">5</div>
+                    <h2>Ejecutar API Localmente desde VS Code</h2>
+                </div>
+                <div class="step-content">
+                    <div class="card">
+                        <div class="card-title">Opción 1: Terminal Integrado</div>
+                        <div class="code-block">
+                            <div class="code-header">
+                                <span class="code-filename">Terminal en VS Code</span>
+                                <button class="copy-btn" onclick="copyCode('uvicorn-cmd')">Copiar</button>
+                            </div>
+                            <pre id="uvicorn-cmd">uvicorn app.main:app --reload --host 0.0.0.0 --port 8000</pre>
+                        </div>
+                        <div class="highlight-box">
+                            <strong>Flags importantes:</strong>
+                            <ul style="margin-top: 10px; margin-left: 20px;">
+                                <li><code style="background: rgba(0,0,0,0.3); padding: 2px 6px; border-radius: 3px;">--reload</code> = reinicia al cambiar código</li>
+                                <li><code style="background: rgba(0,0,0,0.3); padding: 2px 6px; border-radius: 3px;">--host 0.0.0.0</code> = accesible desde cualquier IP</li>
+                                <li><code style="background: rgba(0,0,0,0.3); padding: 2px 6px; border-radius: 3px;">--port 8000</code> = puerto (por defecto)</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-title">Opción 2: Debugging con VS Code (F5)</div>
+                        <div class="code-block">
+                            <div class="code-header">
+                                <span class="code-filename">.vscode/launch.json</span>
+                                <button class="copy-btn" onclick="copyCode('launch-config')">Copiar</button>
+                            </div>
+                            <pre id="launch-config">{
+  <span class="string">"version"</span>: <span class="string">"0.2.0"</span>,
+  <span class="string">"configurations"</span>: [
+    {
+      <span class="string">"name"</span>: <span class="string">"FastAPI"</span>,
+      <span class="string">"type"</span>: <span class="string">"python"</span>,
+      <span class="string">"request"</span>: <span class="string">"launch"</span>,
+      <span class="string">"module"</span>: <span class="string">"uvicorn"</span>,
+      <span class="string">"args"</span>: [<span class="string">"app.main:app"</span>, <span class="string">"--reload"</span>],
+      <span class="string">"jinja"</span>: <span class="keyword">true</span>,
+      <span class="string">"justMyCode"</span>: <span class="keyword">true</span>
+    }
+  ]
+}</pre>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-title">Acceder a la API</div>
+                        <ul style="margin-left: 20px; margin-top: 10px;">
+                            <li><strong>Swagger UI:</strong> <code style="background: rgba(0,0,0,0.3); padding: 2px 6px; border-radius: 3px;">http://localhost:8000/docs</code></li>
+                            <li><strong>ReDoc:</strong> <code style="background: rgba(0,0,0,0.3); padding: 2px 6px; border-radius: 3px;">http://localhost:8000/redoc</code></li>
+                            <li><strong>OpenAPI JSON:</strong> <code style="background: rgba(0,0,0,0.3); padding: 2px 6px; border-radius: 3px;">http://localhost:8000/openapi.json</code></li>
+                        </ul>
+                    </div>
+
+                    <div class="alert alert-warning">
+                        <span>⚠️</span>
+                        <span>Verifica que el puerto 8000 esté libre. Si no, usa <code style="background: rgba(0,0,0,0.3); padding: 2px 6px; border-radius: 3px;">--port 8001</code></span>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-title">Logs Esperados</div>
+                        <div class="code-block">
+                            <div class="code-header">
+                                <span class="code-filename">Terminal Output</span>
+                            </div>
+                            <pre><span class="comment">INFO:     Uvicorn running on http://0.0.0.0:8000</span>
+<span class="comment">INFO:     Cargando modelo...</span>
+<span class="comment">INFO:     Modelo v1.0.0 cargado desde model/model.pkl</span>
+<span class="comment">INFO:     Modelo cargado!</span>
+<span class="comment">INFO:     Application startup complete</span></pre>
+                        </div>
+                    </div>
+
+                    <div class="step-navigation">
+                        <button class="btn btn-secondary" onclick="goToStep(3)">← Anterior</button>
+                        <button class="btn btn-primary" onclick="goToStep(5)">Siguiente →</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Step 6: Health Check -->
+            <div class="step" data-step="5">
+                <div class="step-header">
+                    <div class="step-number-badge">6</div>
+                    <h2>Testing con Postman: Health Check</h2>
+                </div>
+                <div class="step-content">
+                    <div class="card">
+                        <div class="card-title">Paso 1: Crear Collection en Postman</div>
+                        <ol style="margin-left: 20px; margin-top: 10px;">
+                            <li>Abre Postman</li>
+                            <li>Click en "Collections" → "Create collection"</li>
+                            <li>Nombre: <strong>"ML API Tests"</strong></li>
+                        </ol>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-title">Paso 2: Crear Environment Variable</div>
+                        <ol style="margin-left: 20px; margin-top: 10px;">
+                            <li>Click en "Environments" → "Create Environment"</li>
+                            <li>Nombre: <strong>"Local"</strong></li>
+                            <li>Variable: <code style="background: rgba(0,0,0,0.3); padding: 2px 6px; border-radius: 3px;">base_url</code> = <code style="background: rgba(0,0,0,0.3); padding: 2px 6px; border-radius: 3px;">http://localhost:8000</code></li>
+                        </ol>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-title">Paso 3: Crear Request "Health Check"</div>
+                        <div class="code-block">
+                            <div class="code-header">
+                                <span class="code-filename">Health Check Request</span>
+                            </div>
+                            <pre><span class="keyword">Method:</span> GET
+<span class="keyword">URL:</span> {{base_url}}/health
+
+<span class="keyword">Headers:</span>
+Content-Type: application/json</pre>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-title">Paso 4: Enviar Request y Verificar Respuesta</div>
+                        <div class="code-block">
+                            <div class="code-header">
+                                <span class="code-filename">Response esperado (200 OK)</span>
+                            </div>
+                            <pre>{
+  <span class="string">"status"</span>: <span class="string">"healthy"</span>,
+  <span class="string">"model_loaded"</span>: <span class="keyword">true</span>,
+  <span class="string">"model_version"</span>: <span class="string">"1.0.0"</span>
+}</pre>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-title">Paso 5: Agregar Tests Automáticos</div>
+                        <div class="section-text" style="margin-bottom: 10px;">En Postman, click en "Tests" tab y agrega:</div>
+                        <div class="code-block">
+                            <div class="code-header">
+                                <span class="code-filename">Health Check Tests</span>
+                                <button class="copy-btn" onclick="copyCode('health-tests')">Copiar</button>
+                            </div>
+                            <pre id="health-tests"><span class="function">pm</span>.test(<span class="string">"Status code is 200"</span>, <span class="keyword">function</span> () {
+    <span class="function">pm</span>.response.to.have.status(<span class="number">200</span>);
+});
+
+<span class="function">pm</span>.test(<span class="string">"Model is loaded"</span>, <span class="keyword">function</span> () {
+    <span class="keyword">var</span> jsonData = <span class="function">pm</span>.response.json();
+    <span class="function">pm</span>.expect(jsonData.model_loaded).to.eql(<span class="keyword">true</span>);
+});
+
+<span class="function">pm</span>.test(<span class="string">"Response time &lt; 500ms"</span>, <span class="keyword">function</span> () {
+    <span class="function">pm</span>.expect(<span class="function">pm</span>.response.responseTime).to.be.below(<span class="number">500</span>);
+});
+
+<span class="function">pm</span>.test(<span class="string">"Has correct status value"</span>, <span class="keyword">function</span> () {
+    <span class="keyword">var</span> jsonData = <span class="function">pm</span>.response.json();
+    <span class="function">pm</span>.expect(jsonData.status).to.eql(<span class="string">"healthy"</span>);
+});</pre>
+                        </div>
+                    </div>
+
+                    <div class="alert alert-info">
+                        <span>ℹ️</span>
+                        <span>Al hacer click en "Send", los tests se ejecutan automáticamente abajo a la derecha</span>
+                    </div>
+
+                    <div class="step-navigation">
+                        <button class="btn btn-secondary" onclick="goToStep(4)">← Anterior</button>
+                        <button class="btn btn-primary" onclick="goToStep(6)">Siguiente →</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Step 7: Predicción Válida -->
+            <div class="step" data-step="6">
+                <div class="step-header">
+                    <div class="step-number-badge">7</div>
+                    <h2>Testing: Predicción Válida</h2>
+                </div>
+                <div class="step-content">
+                    <div class="card">
+                        <div class="card-title">Crear Request "Predict - Valid"</div>
+                        <div class="code-block">
+                            <div class="code-header">
+                                <span class="code-filename">Request Details</span>
+                            </div>
+                            <pre><span class="keyword">Method:</span> POST
+<span class="keyword">URL:</span> {{base_url}}/v1/predict
+
+<span class="keyword">Headers:</span>
+Content-Type: application/json</pre>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-title">Request Body</div>
+                        <div class="code-block">
+                            <div class="code-header">
+                                <span class="code-filename">Body (raw JSON)</span>
+                                <button class="copy-btn" onclick="copyCode('predict-valid-body')">Copiar</button>
+                            </div>
+                            <pre id="predict-valid-body">{
+  <span class="string">"age"</span>: <span class="number">35</span>,
+  <span class="string">"income"</span>: <span class="number">75000.0</span>,
+  <span class="string">"credit_score"</span>: <span class="number">720</span>,
+  <span class="string">"education"</span>: <span class="string">"bachelor"</span>,
+  <span class="string">"employment_type"</span>: <span class="string">"full_time"</span>
+}</pre>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-title">Response Esperada</div>
+                        <div class="code-block">
+                            <div class="code-header">
+                                <span class="code-filename">200 OK Response</span>
+                            </div>
+                            <pre>{
+  <span class="string">"request_id"</span>: <span class="string">"550e8400-e29b-41d4-a716-446655440000"</span>,
+  <span class="string">"prediction"</span>: <span class="number">0</span>,
+  <span class="string">"probability"</span>: <span class="number">0.3245</span>,
+  <span class="string">"model_version"</span>: <span class="string">"1.0.0"</span>,
+  <span class="string">"timestamp"</span>: <span class="string">"2024-01-15T10:30:45.123456"</span>
+}</pre>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-title">Tests Automáticos para Validación</div>
+                        <div class="code-block">
+                            <div class="code-header">
+                                <span class="code-filename">Tests Script</span>
+                                <button class="copy-btn" onclick="copyCode('predict-tests')">Copiar</button>
+                            </div>
+                            <pre id="predict-tests"><span class="function">pm</span>.test(<span class="string">"Status 200"</span>, () => {
+    <span class="function">pm</span>.response.to.have.status(<span class="number">200</span>);
+});
+
+<span class="function">pm</span>.test(<span class="string">"Has prediction field"</span>, () => {
+    <span class="keyword">var</span> json = <span class="function">pm</span>.response.json();
+    <span class="function">pm</span>.expect(json).to.have.property(<span class="string">"prediction"</span>);
+});
+
+<span class="function">pm</span>.test(<span class="string">"Prediction is 0 or 1"</span>, () => {
+    <span class="keyword">var</span> json = <span class="function">pm</span>.response.json();
+    <span class="function">pm</span>.expect(json.prediction).to.be.oneOf([<span class="number">0</span>, <span class="number">1</span>]);
+});
+
+<span class="function">pm</span>.test(<span class="string">"Probability is between 0-1"</span>, () => {
+    <span class="keyword">var</span> json = <span class="function">pm</span>.response.json();
+    <span class="function">pm</span>.expect(json.probability).to.be.at.least(<span class="number">0</span>);
+    <span class="function">pm</span>.expect(json.probability).to.be.at.most(<span class="number">1</span>);
+});
+
+<span class="function">pm</span>.test(<span class="string">"Has request_id (UUID format)"</span>, () => {
+    <span class="keyword">var</span> json = <span class="function">pm</span>.response.json();
+    <span class="function">pm</span>.expect(json).to.have.property(<span class="string">"request_id"</span>);
+    <span class="comment">// UUID v4 format</span>
+    <span class="function">pm</span>.expect(json.request_id).to.match(
+        <span class="string">/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i</span>
+    );
+});
+
+<span class="function">pm</span>.test(<span class="string">"Has timestamp"</span>, () => {
+    <span class="keyword">var</span> json = <span class="function">pm</span>.response.json();
+    <span class="function">pm</span>.expect(json).to.have.property(<span class="string">"timestamp"</span>);
+});</pre>
+                        </div>
+                    </div>
+
+                    <div class="step-navigation">
+                        <button class="btn btn-secondary" onclick="goToStep(5)">← Anterior</button>
+                        <button class="btn btn-primary" onclick="goToStep(7)">Siguiente →</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Step 8: Casos de Error -->
+            <div class="step" data-step="7">
+                <div class="step-header">
+                    <div class="step-number-badge">8</div>
+                    <h2>Testing: Casos de Error con Pydantic</h2>
+                </div>
+                <div class="step-content">
+                    <div class="alert alert-info">
+                        <span>ℹ️</span>
+                        <span>Pydantic devuelve 422 Unprocessable Entity cuando la validación falla</span>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-title">Error Case 1: Edad Inválida (< 18)</div>
+                        <div class="code-block">
+                            <div class="code-header">
+                                <span class="code-filename">Request Body</span>
+                                <button class="copy-btn" onclick="copyCode('error1-body')">Copiar</button>
+                            </div>
+                            <pre id="error1-body">{
+  <span class="string">"age"</span>: <span class="number">-5</span>,
+  <span class="string">"income"</span>: <span class="number">75000.0</span>,
+  <span class="string">"credit_score"</span>: <span class="number">720</span>,
+  <span class="string">"education"</span>: <span class="string">"bachelor"</span>,
+  <span class="string">"employment_type"</span>: <span class="string">"full_time"</span>
+}</pre>
+                        </div>
+                        <div class="highlight-box">
+                            <strong>Esperado:</strong> 422 Unprocessable Entity (violación de restricción ge=18)
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-title">Error Case 2: Campos Faltantes</div>
+                        <div class="code-block">
+                            <div class="code-header">
+                                <span class="code-filename">Request Body</span>
+                                <button class="copy-btn" onclick="copyCode('error2-body')">Copiar</button>
+                            </div>
+                            <pre id="error2-body">{
+  <span class="string">"age"</span>: <span class="number">35</span>
+}</pre>
+                        </div>
+                        <div class="highlight-box">
+                            <strong>Esperado:</strong> 422 Unprocessable Entity (faltan campos requeridos)
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-title">Error Case 3: Credit Score Fuera de Rango (> 850)</div>
+                        <div class="code-block">
+                            <div class="code-header">
+                                <span class="code-filename">Request Body</span>
+                                <button class="copy-btn" onclick="copyCode('error3-body')">Copiar</button>
+                            </div>
+                            <pre id="error3-body">{
+  <span class="string">"age"</span>: <span class="number">35</span>,
+  <span class="string">"income"</span>: <span class="number">75000</span>,
+  <span class="string">"credit_score"</span>: <span class="number">1000</span>,
+  <span class="string">"education"</span>: <span class="string">"bachelor"</span>,
+  <span class="string">"employment_type"</span>: <span class="string">"full_time"</span>
+}</pre>
+                        </div>
+                        <div class="highlight-box">
+                            <strong>Esperado:</strong> 422 Unprocessable Entity (violación de restricción le=850)
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-title">Error Case 4: Tipo de Dato Incorrecto</div>
+                        <div class="code-block">
+                            <div class="code-header">
+                                <span class="code-filename">Request Body</span>
+                                <button class="copy-btn" onclick="copyCode('error4-body')">Copiar</button>
+                            </div>
+                            <pre id="error4-body">{
+  <span class="string">"age"</span>: <span class="string">"treinta y cinco"</span>,
+  <span class="string">"income"</span>: <span class="number">75000.0</span>,
+  <span class="string">"credit_score"</span>: <span class="number">720</span>,
+  <span class="string">"education"</span>: <span class="string">"bachelor"</span>,
+  <span class="string">"employment_type"</span>: <span class="string">"full_time"</span>
+}</pre>
+                        </div>
+                        <div class="highlight-box">
+                            <strong>Esperado:</strong> 422 Unprocessable Entity (age debe ser int, no str)
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-title">Tests para Casos de Error</div>
+                        <div class="code-block">
+                            <div class="code-header">
+                                <span class="code-filename">Error Tests Script</span>
+                                <button class="copy-btn" onclick="copyCode('error-tests')">Copiar</button>
+                            </div>
+                            <pre id="error-tests"><span class="function">pm</span>.test(<span class="string">"Status 422 for invalid input"</span>, () => {
+    <span class="function">pm</span>.response.to.have.status(<span class="number">422</span>);
+});
+
+<span class="function">pm</span>.test(<span class="string">"Response has detail array"</span>, () => {
+    <span class="keyword">var</span> json = <span class="function">pm</span>.response.json();
+    <span class="function">pm</span>.expect(json).to.have.property(<span class="string">"detail"</span>);
+    <span class="function">pm</span>.expect(json.detail).to.be.an(<span class="string">"array"</span>);
+});
+
+<span class="function">pm</span>.test(<span class="string">"Detail contains field name"</span>, () => {
+    <span class="keyword">var</span> json = <span class="function">pm</span>.response.json();
+    <span class="keyword">var</span> fields = json.detail.map(e => e.loc[<span class="number">1</span>]);
+    <span class="function">pm</span>.expect(fields).to.include.members([<span class="string">"age"</span>]);
+});</pre>
+                        </div>
+                    </div>
+
+                    <div class="step-navigation">
+                        <button class="btn btn-secondary" onclick="goToStep(6)">← Anterior</button>
+                        <button class="btn btn-primary" onclick="goToStep(8)">Siguiente →</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Step 9: Postman Runner -->
+            <div class="step" data-step="8">
+                <div class="step-header">
+                    <div class="step-number-badge">9</div>
+                    <h2>Postman Runner: Ejecutar Toda la Collection</h2>
+                </div>
+                <div class="step-content">
+                    <div class="card">
+                        <div class="card-title">Paso 1: Abrir Collection Runner</div>
+                        <ol style="margin-left: 20px; margin-top: 10px;">
+                            <li>En Postman, click derecho en tu Collection "ML API Tests"</li>
+                            <li>Selecciona "Run collection"</li>
+                            <li>Se abre el Postman Runner</li>
+                        </ol>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-title">Paso 2: Configurar el Runner</div>
+                        <ul style="margin-left: 20px; margin-top: 10px;">
+                            <li><strong>Environment:</strong> Selecciona "Local"</li>
+                            <li><strong>Requests:</strong> Selecciona los requests que quieres ejecutar</li>
+                            <li><strong>Iterations:</strong> 1 (ejecutar una sola vez)</li>
+                            <li><strong>Delay:</strong> 100ms entre requests</li>
+                        </ul>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-title">Paso 3: Ejecutar</div>
+                        <ol style="margin-left: 20px; margin-top: 10px;">
+                            <li>Click en "Run ML API Tests"</li>
+                            <li>Verás cada request ejecutándose en tiempo real</li>
+                            <li>Verás ✓ para tests pasados y ✗ para fallidos</li>
+                        </ol>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-title">Paso 4: Revisar Resultados</div>
+                        <div class="section-text">
+                            <p>Al finalizar, verás un resumen:</p>
+                            <ul style="margin-top: 10px; margin-left: 20px;">
+                                <li>Total requests ejecutados</li>
+                                <li>Tests pasados vs fallidos</li>
+                                <li>Promedio de latencia</li>
+                                <li>Requests con errores</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-title">Paso 5: Exportar Resultados</div>
+                        <ol style="margin-left: 20px; margin-top: 10px;">
+                            <li>En la ventana de resultados, click en "Export Results"</li>
+                            <li>Selecciona formato (JSON, HTML)</li>
+                            <li>Guarda el archivo para compartir con el equipo</li>
+                        </ol>
+                    </div>
+
+                    <div class="alert alert-info">
+                        <span>ℹ️</span>
+                        <span>El Runner es ideal para testing de regresión: ejecuta todos los tests automáticamente</span>
+                    </div>
+
+                    <div class="step-navigation">
+                        <button class="btn btn-secondary" onclick="goToStep(7)">← Anterior</button>
+                        <button class="btn btn-primary" onclick="goToStep(9)">Siguiente →</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Step 10: Testing Automatizado -->
+            <div class="step" data-step="9">
+                <div class="step-header">
+                    <div class="step-number-badge">10</div>
+                    <h2>Testing Automatizado con pytest</h2>
+                </div>
+                <div class="step-content">
+                    <div class="alert alert-info">
+                        <span>ℹ️</span>
+                        <span>pytest permite automatizar tests desde la línea de comandos y CI/CD</span>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-title">Crear Archivo de Tests</div>
+                        <div class="code-block">
+                            <div class="code-header">
+                                <span class="code-filename">tests/test_api.py</span>
+                                <button class="copy-btn" onclick="copyCode('pytest1')">Copiar</button>
+                            </div>
+                            <pre id="pytest1"><span class="keyword">from</span> fastapi.testclient <span class="keyword">import</span> TestClient
+<span class="keyword">from</span> app.main <span class="keyword">import</span> app
+
+client = TestClient(app)
+
+<span class="keyword">def</span> test_health():
+    <span class="string">"""Test endpoint GET /health"""</span>
+    response = client.get(<span class="string">"/health"</span>)
+    <span class="keyword">assert</span> response.status_code == <span class="number">200</span>
+    data = response.json()
+    <span class="keyword">assert</span> data[<span class="string">"status"</span>] == <span class="string">"healthy"</span>
+    <span class="keyword">assert</span> data[<span class="string">"model_loaded"</span>] <span class="keyword">is</span> <span class="keyword">True</span>
+    <span class="keyword">assert</span> <span class="string">"model_version"</span> <span class="keyword">in</span> data
+
+<span class="keyword">def</span> test_predict_valid():
+    <span class="string">"""Test endpoint POST /v1/predict con datos válidos"""</span>
+    payload = {
+        <span class="string">"age"</span>: <span class="number">35</span>,
+        <span class="string">"income"</span>: <span class="number">75000</span>,
+        <span class="string">"credit_score"</span>: <span class="number">720</span>,
+        <span class="string">"education"</span>: <span class="string">"bachelor"</span>,
+        <span class="string">"employment_type"</span>: <span class="string">"full_time"</span>
+    }
+    response = client.post(<span class="string">"/v1/predict"</span>, json=payload)
+    <span class="keyword">assert</span> response.status_code == <span class="number">200</span>
+    data = response.json()
+    <span class="keyword">assert</span> data[<span class="string">"prediction"</span>] <span class="keyword">in</span> [<span class="number">0</span>, <span class="number">1</span>]
+    <span class="keyword">assert</span> <span class="number">0</span> <= data[<span class="string">"probability"</span>] <= <span class="number">1</span>
+    <span class="keyword">assert</span> <span class="string">"request_id"</span> <span class="keyword">in</span> data
+    <span class="keyword">assert</span> <span class="string">"timestamp"</span> <span class="keyword">in</span> data</pre>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-title">Tests para Casos de Error</div>
+                        <div class="code-block">
+                            <div class="code-header">
+                                <span class="code-filename">tests/test_api.py (continuación)</span>
+                                <button class="copy-btn" onclick="copyCode('pytest2')">Copiar</button>
+                            </div>
+                            <pre id="pytest2"><span class="keyword">def</span> test_predict_invalid_age():
+    <span class="string">"""Test validación: edad negativa"""</span>
+    payload = {
+        <span class="string">"age"</span>: <span class="number">-5</span>,
+        <span class="string">"income"</span>: <span class="number">75000</span>,
+        <span class="string">"credit_score"</span>: <span class="number">720</span>,
+        <span class="string">"education"</span>: <span class="string">"bachelor"</span>,
+        <span class="string">"employment_type"</span>: <span class="string">"full_time"</span>
+    }
+    response = client.post(<span class="string">"/v1/predict"</span>, json=payload)
+    <span class="keyword">assert</span> response.status_code == <span class="number">422</span>
+
+<span class="keyword">def</span> test_predict_missing_fields():
+    <span class="string">"""Test validación: faltan campos"""</span>
+    payload = {<span class="string">"age"</span>: <span class="number">35</span>}
+    response = client.post(<span class="string">"/v1/predict"</span>, json=payload)
+    <span class="keyword">assert</span> response.status_code == <span class="number">422</span>
+
+<span class="keyword">def</span> test_predict_credit_out_of_range():
+    <span class="string">"""Test validación: credit_score fuera de rango"""</span>
+    payload = {
+        <span class="string">"age"</span>: <span class="number">35</span>,
+        <span class="string">"income"</span>: <span class="number">75000</span>,
+        <span class="string">"credit_score"</span>: <span class="number">1000</span>,
+        <span class="string">"education"</span>: <span class="string">"bachelor"</span>,
+        <span class="string">"employment_type"</span>: <span class="string">"full_time"</span>
+    }
+    response = client.post(<span class="string">"/v1/predict"</span>, json=payload)
+    <span class="keyword">assert</span> response.status_code == <span class="number">422</span>
+
+<span class="keyword">def</span> test_predict_invalid_type():
+    <span class="string">"""Test validación: tipo de dato incorrecto"""</span>
+    payload = {
+        <span class="string">"age"</span>: <span class="string">"treinta y cinco"</span>,
+        <span class="string">"income"</span>: <span class="number">75000</span>,
+        <span class="string">"credit_score"</span>: <span class="number">720</span>,
+        <span class="string">"education"</span>: <span class="string">"bachelor"</span>,
+        <span class="string">"employment_type"</span>: <span class="string">"full_time"</span>
+    }
+    response = client.post(<span class="string">"/v1/predict"</span>, json=payload)
+    <span class="keyword">assert</span> response.status_code == <span class="number">422</span></pre>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-title">Ejecutar Tests</div>
+                        <div class="code-block">
+                            <div class="code-header">
+                                <span class="code-filename">Terminal</span>
+                                <button class="copy-btn" onclick="copyCode('pytest-run')">Copiar</button>
+                            </div>
+                            <pre id="pytest-run"><span class="comment"># Ejecutar todos los tests</span>
+pytest tests/test_api.py -v
+
+<span class="comment"># Ejecutar con coverage</span>
+pytest tests/test_api.py -v --cov=app --cov-report=html
+
+<span class="comment"># Ejecutar un test específico</span>
+pytest tests/test_api.py::test_health -v
+
+<span class="comment"># Ejecutar con output detallado</span>
+pytest tests/test_api.py -vv -s</pre>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-title">Output Esperado</div>
+                        <div class="code-block">
+                            <div class="code-header">
+                                <span class="code-filename">Terminal Output</span>
+                            </div>
+                            <pre><span class="comment">tests/test_api.py::test_health PASSED                          [20%]</span>
+<span class="comment">tests/test_api.py::test_predict_valid PASSED                    [40%]</span>
+<span class="comment">tests/test_api.py::test_predict_invalid_age PASSED              [60%]</span>
+<span class="comment">tests/test_api.py::test_predict_missing_fields PASSED           [80%]</span>
+<span class="comment">tests/test_api.py::test_predict_credit_out_of_range PASSED      [100%]</span>
+
+<span class="comment">======================== 5 passed in 0.45s ========================</span></pre>
+                        </div>
+                    </div>
+
+                    <div class="step-navigation">
+                        <button class="btn btn-secondary" onclick="goToStep(8)">← Anterior</button>
+                        <button class="btn btn-primary" onclick="goToStep(10)">Siguiente →</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Step 11: Exportar Collection -->
+            <div class="step" data-step="10">
+                <div class="step-header">
+                    <div class="step-number-badge">11</div>
+                    <h2>Exportar Postman Collection</h2>
+                </div>
+                <div class="step-content">
+                    <div class="card">
+                        <div class="card-title">Paso 1: Exportar Collection</div>
+                        <ol style="margin-left: 20px; margin-top: 10px;">
+                            <li>En Postman, haz click derecho en tu Collection "ML API Tests"</li>
+                            <li>Selecciona "Export"</li>
+                            <li>Elige formato: "Collection v2.1"</li>
+                            <li>Click "Export"</li>
+                        </ol>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-title">Paso 2: Guardar en tu Proyecto</div>
+                        <ol style="margin-left: 20px; margin-top: 10px;">
+                            <li>Guarda el archivo como <code style="background: rgba(0,0,0,0.3); padding: 2px 6px; border-radius: 3px;">postman_collection.json</code></li>
+                            <li>Colócalo en la raíz del proyecto</li>
+                            <li>Agrega a git: <code style="background: rgba(0,0,0,0.3); padding: 2px 6px; border-radius: 3px;">git add postman_collection.json</code></li>
+                        </ol>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-title">Estructura del Archivo Exportado</div>
+                        <div class="code-block">
+                            <div class="code-header">
+                                <span class="code-filename">postman_collection.json</span>
+                            </div>
+                            <pre>{
+  <span class="string">"info"</span>: {
+    <span class="string">"name"</span>: <span class="string">"ML API Tests"</span>,
+    <span class="string">"schema"</span>: <span class="string">"https://schema.getpostman.com/json/collection/v2.1.0/..."</span>
+  },
+  <span class="string">"item"</span>: [
+    {
+      <span class="string">"name"</span>: <span class="string">"Health Check"</span>,
+      <span class="string">"request"</span>: {...},
+      <span class="string">"event"</span>: [...] <span class="comment">// Tests</span>
+    },
+    ...
+  ]
+}</pre>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-title">Beneficios de Exportar la Collection</div>
+                        <ul style="margin-left: 20px; margin-top: 10px;">
+                            <li><strong>Documentación viva:</strong> La collection es documentación actualizada</li>
+                            <li><strong>Compartir con el equipo:</strong> Otros pueden importar fácilmente</li>
+                            <li><strong>Control de versión:</strong> Seguimiento de cambios en git</li>
+                            <li><strong>CI/CD:</strong> Ejecutar tests con Newman (CLI de Postman)</li>
+                            <li><strong>Onboarding:</strong> Nuevos miembros del equipo pueden probar la API rápidamente</li>
+                        </ul>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-title">Ejecutar Collection con Newman (CLI)</div>
+                        <div class="code-block">
+                            <div class="code-header">
+                                <span class="code-filename">Terminal</span>
+                                <button class="copy-btn" onclick="copyCode('newman-cmd')">Copiar</button>
+                            </div>
+                            <pre id="newman-cmd"><span class="comment"># Instalar Newman</span>
+npm install -g newman
+
+<span class="comment"># Ejecutar collection</span>
+newman run postman_collection.json \
+  -e environment.json \
+  --reporters cli,json \
+  --reporter-json-export results.json</pre>
+                        </div>
+                    </div>
+
+                    <div class="alert alert-info">
+                        <span>ℹ️</span>
+                        <span>Newman permite ejecutar Postman collections en CI/CD (GitHub Actions, GitLab CI, etc.)</span>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-title">Crear Archivo README</div>
+                        <div class="code-block">
+                            <div class="code-header">
+                                <span class="code-filename">README.md (snippet para API)</span>
+                                <button class="copy-btn" onclick="copyCode('readme-snippet')">Copiar</button>
+                            </div>
+                            <pre id="readme-snippet"># ML Credit Risk API
+
+## Testing
+
+### Opción 1: Postman (Manual)
+1. Abre Postman
+2. Importa `postman_collection.json`
+3. Selecciona environment "Local"
+4. Ejecuta los requests manualmente
+
+### Opción 2: Newman (CLI)
+```bash
+npm install -g newman
+newman run postman_collection.json -e environment.json
+```
+
+### Opción 3: pytest (Automated)
+```bash
+pytest tests/test_api.py -v
+```</pre>
+                        </div>
+                    </div>
+
+                    <div class="step-navigation">
+                        <button class="btn btn-secondary" onclick="goToStep(9)">← Anterior</button>
+                        <button class="btn btn-primary" onclick="finishWorkshop()">Completar Taller</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quiz Checkpoints -->
+            <div class="step" data-step="11" style="display: none;">
+                <div class="step-header">
+                    <div class="step-number-badge">✓</div>
+                    <h2>Quizzes de Checkpoint</h2>
+                </div>
+                <div class="step-content">
+                    <div class="card">
+                        <div class="card-title">Quiz 1: Después del Paso 5 (Ejecutar Localmente)</div>
+                        <div class="quiz-container">
+                            <div class="quiz-question">¿Qué hace el flag --reload en uvicorn?</div>
+                            <div class="quiz-options">
+                                <label class="quiz-option">
+                                    <input type="radio" name="quiz1" value="a">
+                                    <span>a) Recarga automáticamente el servidor al cambiar código</span>
+                                </label>
+                                <label class="quiz-option">
+                                    <input type="radio" name="quiz1" value="b">
+                                    <span>b) Aumenta la velocidad de procesamiento</span>
+                                </label>
+                                <label class="quiz-option">
+                                    <input type="radio" name="quiz1" value="c">
+                                    <span>c) Limpia la caché del navegador</span>
+                                </label>
+                                <label class="quiz-option">
+                                    <input type="radio" name="quiz1" value="d">
+                                    <span>d) Reinicia la base de datos</span>
+                                </label>
+                            </div>
+                            <button class="quiz-submit" onclick="submitQuiz('quiz1', 'a')">Verificar Respuesta</button>
+                            <div class="quiz-result" id="quiz1-result"></div>
+                        </div>
+
+                        <div class="quiz-container" style="margin-top: 25px;">
+                            <div class="quiz-question">¿Qué es Swagger UI?</div>
+                            <div class="quiz-options">
+                                <label class="quiz-option">
+                                    <input type="radio" name="quiz1b" value="a">
+                                    <span>a) Interfaz interactiva para documentar y probar APIs</span>
+                                </label>
+                                <label class="quiz-option">
+                                    <input type="radio" name="quiz1b" value="b">
+                                    <span>b) Un editor de código Python</span>
+                                </label>
+                                <label class="quiz-option">
+                                    <input type="radio" name="quiz1b" value="c">
+                                    <span>c) Una herramienta para controlar versiones</span>
+                                </label>
+                                <label class="quiz-option">
+                                    <input type="radio" name="quiz1b" value="d">
+                                    <span>d) Un framework para machine learning</span>
+                                </label>
+                            </div>
+                            <button class="quiz-submit" onclick="submitQuiz('quiz1b', 'a')">Verificar Respuesta</button>
+                            <div class="quiz-result" id="quiz1b-result"></div>
+                        </div>
+                    </div>
+
+                    <div class="card" style="margin-top: 25px;">
+                        <div class="card-title">Quiz 2: Después del Paso 8 (Casos de Error)</div>
+                        <div class="quiz-container">
+                            <div class="quiz-question">¿Qué código de estado HTTP devuelve Pydantic cuando falla la validación?</div>
+                            <div class="quiz-options">
+                                <label class="quiz-option">
+                                    <input type="radio" name="quiz2" value="a">
+                                    <span>a) 400 Bad Request</span>
+                                </label>
+                                <label class="quiz-option">
+                                    <input type="radio" name="quiz2" value="b">
+                                    <span>b) 422 Unprocessable Entity</span>
+                                </label>
+                                <label class="quiz-option">
+                                    <input type="radio" name="quiz2" value="c">
+                                    <span>c) 500 Internal Server Error</span>
+                                </label>
+                                <label class="quiz-option">
+                                    <input type="radio" name="quiz2" value="d">
+                                    <span>d) 403 Forbidden</span>
+                                </label>
+                            </div>
+                            <button class="quiz-submit" onclick="submitQuiz('quiz2', 'b')">Verificar Respuesta</button>
+                            <div class="quiz-result" id="quiz2-result"></div>
+                        </div>
+
+                        <div class="quiz-container" style="margin-top: 25px;">
+                            <div class="quiz-question">¿Por qué es importante testear casos de error?</div>
+                            <div class="quiz-options">
+                                <label class="quiz-option">
+                                    <input type="radio" name="quiz2b" value="a">
+                                    <span>a) Asegurar que la API maneja inputs inválidos correctamente</span>
+                                </label>
+                                <label class="quiz-option">
+                                    <input type="radio" name="quiz2b" value="b">
+                                    <span>b) Hacer el código más lento a propósito</span>
+                                </label>
+                                <label class="quiz-option">
+                                    <input type="radio" name="quiz2b" value="c">
+                                    <span>c) Aumentar la cantidad de líneas de código</span>
+                                </label>
+                                <label class="quiz-option">
+                                    <input type="radio" name="quiz2b" value="d">
+                                    <span>d) No tiene importancia, solo testea casos felices</span>
+                                </label>
+                            </div>
+                            <button class="quiz-submit" onclick="submitQuiz('quiz2b', 'a')">Verificar Respuesta</button>
+                            <div class="quiz-result" id="quiz2b-result"></div>
+                        </div>
+                    </div>
+
+                    <div class="card" style="margin-top: 25px;">
+                        <div class="card-title">Quiz 3: Después del Paso 11 (Exportar Collection)</div>
+                        <div class="quiz-container">
+                            <div class="quiz-question">¿Cuál es el beneficio de exportar una collection de Postman?</div>
+                            <div class="quiz-options">
+                                <label class="quiz-option">
+                                    <input type="radio" name="quiz3" value="a">
+                                    <span>a) Documentación viva compartible con el equipo y versionable en git</span>
+                                </label>
+                                <label class="quiz-option">
+                                    <input type="radio" name="quiz3" value="b">
+                                    <span>b) Crear un archivo muy grande que nadie necesita</span>
+                                </label>
+                                <label class="quiz-option">
+                                    <input type="radio" name="quiz3" value="c">
+                                    <span>c) Borrar todos los requests</span>
+                                </label>
+                                <label class="quiz-option">
+                                    <input type="radio" name="quiz3" value="d">
+                                    <span>d) Cambiar el puerto de la API</span>
+                                </label>
+                            </div>
+                            <button class="quiz-submit" onclick="submitQuiz('quiz3', 'a')">Verificar Respuesta</button>
+                            <div class="quiz-result" id="quiz3-result"></div>
+                        </div>
+
+                        <div class="quiz-container" style="margin-top: 25px;">
+                            <div class="quiz-question">¿Cuál es la diferencia entre tests en Postman y pytest?</div>
+                            <div class="quiz-options">
+                                <label class="quiz-option">
+                                    <input type="radio" name="quiz3b" value="a">
+                                    <span>a) Postman es manual, pytest es automatizado y CI/CD friendly</span>
+                                </label>
+                                <label class="quiz-option">
+                                    <input type="radio" name="quiz3b" value="b">
+                                    <span>b) No hay diferencia</span>
+                                </label>
+                                <label class="quiz-option">
+                                    <input type="radio" name="quiz3b" value="c">
+                                    <span>c) pytest es solo para frontend</span>
+                                </label>
+                                <label class="quiz-option">
+                                    <input type="radio" name="quiz3b" value="d">
+                                    <span>d) Postman es más poderoso que pytest</span>
+                                </label>
+                            </div>
+                            <button class="quiz-submit" onclick="submitQuiz('quiz3b', 'a')">Verificar Respuesta</button>
+                            <div class="quiz-result" id="quiz3b-result"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // Initialize
+        let currentStep = 0;
+        const totalSteps = 11;
+
+        // Event Listeners
+        document.querySelectorAll('.nav-item').forEach(item => {
+            item.addEventListener('click', () => {
+                const step = parseInt(item.dataset.step);
+                goToStep(step);
+            });
+        });
+
+        document.querySelectorAll('.checklist li input').forEach(checkbox => {
+            checkbox.addEventListener('change', function() {
+                this.parentElement.classList.toggle('checked');
+                saveProgress();
+            });
+        });
+
+        // Navigation Functions
+        function goToStep(step) {
+            // Hide all steps
+            document.querySelectorAll('.step').forEach(s => {
+                s.classList.remove('active');
+            });
+
+            // Show selected step
+            document.querySelectorAll(`[data-step="${step}"]`).forEach(el => {
+                if (el.classList.contains('step')) {
+                    el.classList.add('active');
+                }
+            });
+
+            // Update nav
+            document.querySelectorAll('.nav-item').forEach(item => {
+                item.classList.remove('active');
+                if (parseInt(item.dataset.step) === step) {
+                    item.classList.add('active');
+                }
+            });
+
+            currentStep = step;
+            updateProgress();
+            window.scrollTo(0, 0);
+        }
+
+        function finishWorkshop() {
+            alert('¡Felicitaciones! Has completado el taller. Ahora tienes una API REST robusta, validada y testada localmente con FastAPI y Postman.');
+            goToStep(11);
+        }
+
+        // Progress Tracking
+        function updateProgress() {
+            const progress = ((currentStep + 1) / totalSteps) * 100;
+            document.getElementById('progressFill').style.width = progress + '%';
+            saveProgress();
+        }
+
+        function saveProgress() {
+            localStorage.setItem('workshopProgress', currentStep);
+        }
+
+        function loadProgress() {
+            const saved = localStorage.getItem('workshopProgress');
+            if (saved) {
+                goToStep(parseInt(saved));
+            }
+        }
+
+        // Copy to Clipboard
+        function copyCode(elementId) {
+            const codeBlock = document.getElementById(elementId);
+            const text = codeBlock.textContent;
+
+            navigator.clipboard.writeText(text).then(() => {
+                const btn = event.target;
+                btn.textContent = '✓ Copiado';
+                btn.classList.add('copied');
+
+                setTimeout(() => {
+                    btn.textContent = 'Copiar';
+                    btn.classList.remove('copied');
+                }, 2000);
+            });
+        }
+
+        // Quiz Functions
+        function submitQuiz(quizName, correctAnswer) {
+            const selectedRadio = document.querySelector(`input[name="${quizName}"]:checked`);
+            const resultDiv = document.getElementById(`${quizName}-result`);
+
+            if (!selectedRadio) {
+                resultDiv.textContent = 'Por favor selecciona una respuesta';
+                resultDiv.classList.remove('correct', 'incorrect');
+                resultDiv.style.display = 'block';
+                return;
+            }
+
+            const isCorrect = selectedRadio.value === correctAnswer;
+            resultDiv.classList.remove('correct', 'incorrect');
+            resultDiv.classList.add(isCorrect ? 'correct' : 'incorrect');
+            resultDiv.textContent = isCorrect ? '✓ ¡Correcto!' : '✗ Incorrecto. Revisa el material anterior.';
+            resultDiv.style.display = 'block';
+        }
+
+        // Load saved progress on page load
+        window.addEventListener('load', () => {
+            loadProgress();
+        });
+
+        // Keyboard shortcuts
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowRight' && currentStep < totalSteps - 1) {
+                goToStep(currentStep + 1);
+            } else if (e.key === 'ArrowLeft' && currentStep > 0) {
+                goToStep(currentStep - 1);
+            }
+        });
+    </script>
+</body>
+</html>

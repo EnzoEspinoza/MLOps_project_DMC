@@ -1,0 +1,1524 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Taller 1: Configuración del Entorno Local — VS Code + Python + Git</title>
+
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #00D4AA;
+            --secondary: #1C7293;
+            --accent: #F96167;
+            --bg: #0a0e17;
+            --card-bg: #131a2b;
+            --text: #e0e0e0;
+            --text-light: #a0a0a0;
+            --border: #1e2639;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            line-height: 1.6;
+        }
+
+        /* ============ SIDEBAR NAVIGATION ============ */
+        .sidebar {
+            position: fixed;
+            left: 0;
+            top: 0;
+            width: 280px;
+            height: 100vh;
+            background-color: var(--card-bg);
+            border-right: 1px solid var(--border);
+            overflow-y: auto;
+            padding: 2rem 0;
+            z-index: 1000;
+            box-shadow: 2px 0 10px rgba(0, 0, 0, 0.3);
+        }
+
+        .sidebar-header {
+            padding: 0 1.5rem 2rem;
+            border-bottom: 1px solid var(--border);
+            margin-bottom: 1.5rem;
+        }
+
+        .sidebar-title {
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: var(--primary);
+            margin-bottom: 0.5rem;
+        }
+
+        .sidebar-subtitle {
+            font-size: 0.75rem;
+            color: var(--text-light);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .sidebar-nav {
+            display: flex;
+            flex-direction: column;
+            gap: 0.25rem;
+            padding: 0 0.75rem;
+        }
+
+        .nav-item {
+            padding: 0.75rem 1rem;
+            cursor: pointer;
+            border-radius: 6px;
+            transition: all 0.3s ease;
+            font-size: 0.9rem;
+            color: var(--text-light);
+            border-left: 3px solid transparent;
+            margin-left: 0;
+        }
+
+        .nav-item:hover {
+            background-color: rgba(0, 212, 170, 0.1);
+            color: var(--primary);
+            border-left-color: var(--primary);
+            padding-left: 1.2rem;
+        }
+
+        .nav-item.active {
+            background-color: rgba(0, 212, 170, 0.15);
+            color: var(--primary);
+            border-left-color: var(--primary);
+            font-weight: 600;
+            padding-left: 1.2rem;
+        }
+
+        /* ============ MAIN CONTENT ============ */
+        .main-container {
+            margin-left: 280px;
+            padding: 3rem 2rem;
+            max-width: 1200px;
+        }
+
+        .header {
+            margin-bottom: 3rem;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            color: var(--text-light);
+        }
+
+        /* ============ PROGRESS TRACKER ============ */
+        .progress-tracker {
+            margin-bottom: 2rem;
+            padding: 1.5rem;
+            background-color: var(--card-bg);
+            border-radius: 8px;
+            border: 1px solid var(--border);
+        }
+
+        .progress-title {
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: var(--primary);
+            margin-bottom: 1rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background-color: var(--border);
+            border-radius: 4px;
+            overflow: hidden;
+            margin-bottom: 1rem;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--primary), var(--secondary));
+            width: 0%;
+            transition: width 0.5s ease;
+            border-radius: 4px;
+        }
+
+        .progress-items {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 1rem;
+        }
+
+        .progress-item {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            cursor: pointer;
+            padding: 0.5rem;
+            border-radius: 4px;
+            transition: all 0.3s ease;
+        }
+
+        .progress-item:hover {
+            background-color: rgba(0, 212, 170, 0.1);
+        }
+
+        .progress-item input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+            accent-color: var(--primary);
+        }
+
+        .progress-item label {
+            cursor: pointer;
+            font-size: 0.9rem;
+            flex: 1;
+        }
+
+        .progress-item input[type="checkbox"]:checked + label {
+            color: var(--primary);
+            text-decoration: line-through;
+        }
+
+        /* ============ CONTENT SECTIONS ============ */
+        .section {
+            margin-bottom: 3rem;
+            padding: 2rem;
+            background-color: var(--card-bg);
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            transition: all 0.3s ease;
+        }
+
+        .section:hover {
+            border-color: var(--primary);
+            box-shadow: 0 0 20px rgba(0, 212, 170, 0.1);
+        }
+
+        .section-title {
+            font-size: 1.6rem;
+            font-weight: 700;
+            color: var(--primary);
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .section-step {
+            font-size: 0.85rem;
+            background-color: var(--secondary);
+            color: white;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            flex-shrink: 0;
+        }
+
+        .section-content {
+            margin-bottom: 1.5rem;
+        }
+
+        .content-item {
+            margin-bottom: 1.5rem;
+        }
+
+        .content-item h3 {
+            color: var(--primary);
+            font-size: 1.1rem;
+            margin-bottom: 0.75rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .content-item p, .content-item li {
+            color: var(--text);
+            font-size: 0.95rem;
+            line-height: 1.7;
+            margin-bottom: 0.5rem;
+        }
+
+        .content-item ul {
+            margin-left: 1.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .content-item li {
+            margin-bottom: 0.5rem;
+        }
+
+        .content-item a {
+            color: var(--primary);
+            text-decoration: none;
+            transition: all 0.3s ease;
+            border-bottom: 1px solid transparent;
+        }
+
+        .content-item a:hover {
+            border-bottom-color: var(--primary);
+        }
+
+        /* ============ CODE BLOCKS ============ */
+        .code-block {
+            position: relative;
+            margin: 1.5rem 0;
+            border-radius: 6px;
+            overflow: hidden;
+            background-color: #0f1419;
+            border: 1px solid var(--border);
+        }
+
+        .code-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.75rem 1rem;
+            background-color: #141923;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .code-language {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85rem;
+            color: var(--primary);
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .copy-btn {
+            padding: 0.4rem 0.8rem;
+            background-color: var(--secondary);
+            color: white;
+            border: none;
+            border-radius: 4px;
+            font-family: 'Inter', sans-serif;
+            font-size: 0.8rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+
+        .copy-btn:hover {
+            background-color: var(--primary);
+            color: var(--bg);
+            transform: translateY(-2px);
+        }
+
+        .copy-btn.copied {
+            background-color: var(--primary);
+            color: var(--bg);
+        }
+
+        .code-content {
+            padding: 1rem;
+            overflow-x: auto;
+        }
+
+        .code-content code {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.9rem;
+            color: var(--text);
+            line-height: 1.5;
+            display: block;
+            white-space: pre;
+        }
+
+        /* Syntax highlighting */
+        .keyword { color: #7dd3fc; }
+        .string { color: #4ade80; }
+        .number { color: #facc15; }
+        .comment { color: #6b7280; }
+        .function { color: #f87171; }
+
+        /* ============ QUIZ CHECKPOINTS ============ */
+        .quiz-section {
+            margin-top: 2rem;
+            padding: 1.5rem;
+            background-color: rgba(249, 97, 103, 0.05);
+            border-left: 4px solid var(--accent);
+            border-radius: 6px;
+        }
+
+        .quiz-title {
+            color: var(--accent);
+            font-size: 0.95rem;
+            font-weight: 700;
+            margin-bottom: 1rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .quiz-item {
+            margin-bottom: 1.5rem;
+        }
+
+        .quiz-item:last-child {
+            margin-bottom: 0;
+        }
+
+        .quiz-question {
+            color: var(--text);
+            font-weight: 600;
+            margin-bottom: 0.75rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .quiz-toggle {
+            font-size: 1.2rem;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 20px;
+            transition: transform 0.3s ease;
+        }
+
+        .quiz-item.open .quiz-toggle {
+            transform: rotate(180deg);
+        }
+
+        .quiz-answer {
+            display: none;
+            padding: 1rem;
+            background-color: rgba(0, 212, 170, 0.1);
+            border-radius: 4px;
+            margin-top: 0.75rem;
+            color: var(--text-light);
+            border-left: 3px solid var(--primary);
+        }
+
+        .quiz-item.open .quiz-answer {
+            display: block;
+            animation: slideDown 0.3s ease;
+        }
+
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* ============ EXTENSION CARDS ============ */
+        .extension-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 1.5rem;
+            margin: 1.5rem 0;
+        }
+
+        .extension-card {
+            padding: 1.5rem;
+            background-color: #141923;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            transition: all 0.3s ease;
+        }
+
+        .extension-card:hover {
+            border-color: var(--primary);
+            box-shadow: 0 0 20px rgba(0, 212, 170, 0.1);
+            transform: translateY(-4px);
+        }
+
+        .extension-name {
+            color: var(--primary);
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+        }
+
+        .extension-id {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.8rem;
+            color: var(--text-light);
+            margin-bottom: 1rem;
+            padding: 0.5rem;
+            background-color: rgba(0, 212, 170, 0.05);
+            border-radius: 4px;
+            word-break: break-all;
+        }
+
+        .extension-description {
+            color: var(--text);
+            font-size: 0.9rem;
+            line-height: 1.6;
+        }
+
+        /* ============ STRUCTURE DIAGRAM ============ */
+        .structure-box {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85rem;
+            color: var(--text);
+            line-height: 1.8;
+            padding: 1rem;
+            background-color: #0f1419;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            overflow-x: auto;
+            margin: 1.5rem 0;
+        }
+
+        /* ============ RESPONSIVE ============ */
+        @media (max-width: 768px) {
+            .sidebar {
+                position: fixed;
+                left: -280px;
+                transition: left 0.3s ease;
+                z-index: 1001;
+            }
+
+            .sidebar.open {
+                left: 0;
+            }
+
+            .main-container {
+                margin-left: 0;
+                padding: 2rem 1rem;
+            }
+
+            .header h1 {
+                font-size: 1.8rem;
+            }
+
+            .section {
+                padding: 1.5rem;
+            }
+
+            .section-title {
+                font-size: 1.3rem;
+            }
+
+            .extension-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .progress-items {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .header h1 {
+                font-size: 1.5rem;
+            }
+
+            .section-title {
+                font-size: 1.1rem;
+            }
+
+            .code-header {
+                flex-direction: column;
+                gap: 0.75rem;
+                align-items: flex-start;
+            }
+        }
+
+        /* ============ MENU TOGGLE ============ */
+        .menu-toggle {
+            display: none;
+            position: fixed;
+            top: 1rem;
+            left: 1rem;
+            z-index: 1002;
+            width: 40px;
+            height: 40px;
+            background-color: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .menu-toggle:hover {
+            background-color: var(--primary);
+            color: var(--bg);
+        }
+
+        @media (max-width: 768px) {
+            .menu-toggle {
+                display: flex;
+                align-items: center;
+                justify-content: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Menu Toggle for Mobile -->
+    <button class="menu-toggle" id="menuToggle">☰</button>
+
+    <!-- Sidebar Navigation -->
+    <nav class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <div class="sidebar-title">Taller 1</div>
+            <div class="sidebar-subtitle">MLOps Setup Local</div>
+        </div>
+        <div class="sidebar-nav" id="sidebarNav">
+            <div class="nav-item active" data-section="inicio">Inicio</div>
+            <div class="nav-item" data-section="paso1">Paso 1: VS Code</div>
+            <div class="nav-item" data-section="paso2">Paso 2: Extensiones</div>
+            <div class="nav-item" data-section="paso3">Paso 3: Python & Venv</div>
+            <div class="nav-item" data-section="paso4">Paso 4: Dependencias</div>
+            <div class="nav-item" data-section="paso5">Paso 5: Git</div>
+            <div class="nav-item" data-section="paso6">Paso 6: Postman</div>
+            <div class="nav-item" data-section="paso7">Paso 7: Docker</div>
+            <div class="nav-item" data-section="paso8">Paso 8: MLflow</div>
+            <div class="nav-item" data-section="paso9">Paso 9: Estructura</div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="main-container">
+        <!-- Header -->
+        <div class="header" id="inicio">
+            <h1>Configuración del Entorno Local</h1>
+            <p>VS Code + Python + Git | MLOps Workshop</p>
+        </div>
+
+        <!-- Progress Tracker -->
+        <div class="progress-tracker">
+            <div class="progress-title">Progreso del Taller</div>
+            <div class="progress-bar">
+                <div class="progress-fill" id="progressFill"></div>
+            </div>
+            <div class="progress-items" id="progressItems"></div>
+        </div>
+
+        <!-- PASO 1 -->
+        <section class="section" id="paso1">
+            <h2 class="section-title">
+                <span class="section-step">1</span>
+                Instalar VS Code
+            </h2>
+            <div class="section-content">
+                <div class="content-item">
+                    <h3>📥 Descargar VS Code</h3>
+                    <p>Accede a <a href="https://code.visualstudio.com/" target="_blank">https://code.visualstudio.com/</a> y descarga la versión para tu sistema operativo.</p>
+                </div>
+
+                <div class="content-item">
+                    <h3>💾 Instalación en tu Sistema</h3>
+                    <ul>
+                        <li><strong>Windows:</strong> Ejecuta el instalador .exe y sigue los pasos</li>
+                        <li><strong>Mac:</strong> Descarga el .zip, extrae y mueve a Applications</li>
+                        <li><strong>Linux:</strong> Instala usando tu gestor de paquetes (apt, yum, etc.)</li>
+                    </ul>
+                </div>
+
+                <div class="content-item">
+                    <h3>⚙️ Configuración Inicial</h3>
+                    <ul>
+                        <li>Abre VS Code</li>
+                        <li>Ve a File → Preferences → Theme y selecciona un tema oscuro (recomendado: "One Dark Pro")</li>
+                        <li>Ajusta el tamaño de fuente: Editor → Font Size (recomendado: 14-16)</li>
+                        <li>Habilita autosave: File → Preferences → Settings → busca "Auto Save" → selecciona "afterDelay"</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <!-- PASO 2 -->
+        <section class="section" id="paso2">
+            <h2 class="section-title">
+                <span class="section-step">2</span>
+                Extensiones Esenciales para ML
+            </h2>
+            <div class="section-content">
+                <p style="margin-bottom: 2rem;">Estas extensiones potencian VS Code para desarrollo en ML/MLOps:</p>
+
+                <div class="extension-grid">
+                    <div class="extension-card">
+                        <div class="extension-name">Python</div>
+                        <div class="extension-id">ms-python.python</div>
+                        <div class="extension-description">IntelliSense, debugging, linting y ejecución de código Python</div>
+                    </div>
+                    <div class="extension-card">
+                        <div class="extension-name">Pylance</div>
+                        <div class="extension-id">ms-python.vscode-pylance</div>
+                        <div class="extension-description">Type checking avanzado y análisis de código estático</div>
+                    </div>
+                    <div class="extension-card">
+                        <div class="extension-name">Jupyter</div>
+                        <div class="extension-id">ms-toolsai.jupyter</div>
+                        <div class="extension-description">Soporte nativo para notebooks Jupyter dentro de VS Code</div>
+                    </div>
+                    <div class="extension-card">
+                        <div class="extension-name">GitLens</div>
+                        <div class="extension-id">eamodio.gitlens</div>
+                        <div class="extension-description">Visualización completa del historial de Git y cambios</div>
+                    </div>
+                    <div class="extension-card">
+                        <div class="extension-name">Thunder Client</div>
+                        <div class="extension-id">rangav.vscode-thunder-client</div>
+                        <div class="extension-description">API testing ligero (alternativa a Postman dentro de VS Code)</div>
+                    </div>
+                    <div class="extension-card">
+                        <div class="extension-name">Docker</div>
+                        <div class="extension-id">ms-azuretools.vscode-docker</div>
+                        <div class="extension-description">Gestión de contenedores Docker desde VS Code</div>
+                    </div>
+                    <div class="extension-card">
+                        <div class="extension-name">YAML</div>
+                        <div class="extension-id">redhat.vscode-yaml</div>
+                        <div class="extension-description">Soporte para archivos de configuración YAML</div>
+                    </div>
+                    <div class="extension-card">
+                        <div class="extension-name">autoDocstring</div>
+                        <div class="extension-id">njpwerner.autodocstring</div>
+                        <div class="extension-description">Genera docstrings automáticamente para funciones</div>
+                    </div>
+                </div>
+
+                <div class="content-item">
+                    <h3>🚀 Instalar todas de una vez</h3>
+                    <p>Ejecuta el siguiente comando en tu terminal para instalar todas las extensiones:</p>
+                    <div class="code-block">
+                        <div class="code-header">
+                            <span class="code-language">bash</span>
+                            <button class="copy-btn" onclick="copyToClipboard(this)">📋 Copiar</button>
+                        </div>
+                        <div class="code-content">
+                            <code>code --install-extension ms-python.python
+code --install-extension ms-python.vscode-pylance
+code --install-extension ms-toolsai.jupyter
+code --install-extension eamodio.gitlens
+code --install-extension rangav.vscode-thunder-client
+code --install-extension ms-azuretools.vscode-docker
+code --install-extension redhat.vscode-yaml
+code --install-extension njpwerner.autodocstring</code>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- PASO 3 -->
+        <section class="section" id="paso3">
+            <h2 class="section-title">
+                <span class="section-step">3</span>
+                Configurar Python y Entorno Virtual
+            </h2>
+            <div class="section-content">
+                <div class="content-item">
+                    <h3>✅ Verificar Python</h3>
+                    <p>Abre la terminal y verifica que tengas Python 3.10 o superior:</p>
+                    <div class="code-block">
+                        <div class="code-header">
+                            <span class="code-language">bash</span>
+                            <button class="copy-btn" onclick="copyToClipboard(this)">📋 Copiar</button>
+                        </div>
+                        <div class="code-content">
+                            <code>python --version</code>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="content-item">
+                    <h3>📁 Crear carpeta del proyecto</h3>
+                    <div class="code-block">
+                        <div class="code-header">
+                            <span class="code-language">bash</span>
+                            <button class="copy-btn" onclick="copyToClipboard(this)">📋 Copiar</button>
+                        </div>
+                        <div class="code-content">
+                            <code>mkdir mlops-proyecto
+cd mlops-proyecto</code>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="content-item">
+                    <h3>🔧 Crear entorno virtual</h3>
+                    <div class="code-block">
+                        <div class="code-header">
+                            <span class="code-language">bash</span>
+                            <button class="copy-btn" onclick="copyToClipboard(this)">📋 Copiar</button>
+                        </div>
+                        <div class="code-content">
+                            <code>python -m venv .venv</code>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="content-item">
+                    <h3>▶️ Activar entorno virtual</h3>
+                    <p><strong>En Windows:</strong></p>
+                    <div class="code-block">
+                        <div class="code-header">
+                            <span class="code-language">bash</span>
+                            <button class="copy-btn" onclick="copyToClipboard(this)">📋 Copiar</button>
+                        </div>
+                        <div class="code-content">
+                            <code>.venv\Scripts\activate</code>
+                        </div>
+                    </div>
+                    <p style="margin-top: 1rem;"><strong>En Mac/Linux:</strong></p>
+                    <div class="code-block">
+                        <div class="code-header">
+                            <span class="code-language">bash</span>
+                            <button class="copy-btn" onclick="copyToClipboard(this)">📋 Copiar</button>
+                        </div>
+                        <div class="code-content">
+                            <code>source .venv/bin/activate</code>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="content-item">
+                    <h3>✔️ Verificar activación</h3>
+                    <p>Deberías ver <code>(.venv)</code> al inicio de tu prompt de terminal.</p>
+                    <div class="code-block">
+                        <div class="code-header">
+                            <span class="code-language">bash</span>
+                            <button class="copy-btn" onclick="copyToClipboard(this)">📋 Copiar</button>
+                        </div>
+                        <div class="code-content">
+                            <code>which python  # Debe apuntar a .venv
+pip --version</code>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="content-item">
+                    <h3>🎯 Configurar VS Code para usar el venv</h3>
+                    <ol style="margin-left: 1.5rem; margin-bottom: 1rem;">
+                        <li>Presiona <code>Ctrl+Shift+P</code> (o <code>Cmd+Shift+P</code> en Mac)</li>
+                        <li>Busca "Python: Select Interpreter"</li>
+                        <li>Selecciona el que termina en <code>.venv/bin/python</code></li>
+                    </ol>
+                    <p>Luego, crea el archivo <code>.vscode/settings.json</code>:</p>
+                    <div class="code-block">
+                        <div class="code-header">
+                            <span class="code-language">json</span>
+                            <button class="copy-btn" onclick="copyToClipboard(this)">📋 Copiar</button>
+                        </div>
+                        <div class="code-content">
+                            <code>{
+    "python.defaultInterpreterPath": "${workspaceFolder}/.venv/bin/python",
+    "python.linting.enabled": true,
+    "python.linting.flake8Enabled": true,
+    "python.formatting.provider": "black",
+    "editor.formatOnSave": true,
+    "editor.rulers": [120],
+    "files.autoSave": "afterDelay",
+    "files.autoSaveDelay": 1000
+}</code>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- QUIZ for Paso 3 -->
+                <div class="quiz-section">
+                    <div class="quiz-title">Quiz - Checkpoint 1</div>
+                    <div class="quiz-item">
+                        <div class="quiz-question" onclick="toggleQuiz(this)">
+                            <span class="quiz-toggle">▼</span>
+                            Por qué usamos un entorno virtual (.venv) en vez de instalar librerías globalmente?
+                        </div>
+                        <div class="quiz-answer">
+                            Para aislar las dependencias del proyecto y evitar conflictos entre versiones de librerías de diferentes proyectos. Cada proyecto tiene su propio entorno con sus propias versiones.
+                        </div>
+                    </div>
+                    <div class="quiz-item">
+                        <div class="quiz-question" onclick="toggleQuiz(this)">
+                            <span class="quiz-toggle">▼</span>
+                            Qué hace el comando 'pip freeze > requirements.txt'?
+                        </div>
+                        <div class="quiz-answer">
+                            Exporta la lista exacta de paquetes y versiones instalados en un archivo de texto. Esto permite que otro desarrollador ejecute 'pip install -r requirements.txt' para replicar el mismo entorno.
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- PASO 4 -->
+        <section class="section" id="paso4">
+            <h2 class="section-title">
+                <span class="section-step">4</span>
+                Instalar Dependencias del Curso
+            </h2>
+            <div class="section-content">
+                <p style="margin-bottom: 1.5rem;">Asegúrate de que el entorno virtual (.venv) esté activado antes de instalar las librerías.</p>
+
+                <div class="content-item">
+                    <h3>📦 Librerías principales de ML</h3>
+                    <div class="code-block">
+                        <div class="code-header">
+                            <span class="code-language">bash</span>
+                            <button class="copy-btn" onclick="copyToClipboard(this)">📋 Copiar</button>
+                        </div>
+                        <div class="code-content">
+                            <code>pip install scikit-learn pandas numpy matplotlib mlflow</code>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="content-item">
+                    <h3>🔌 Librerías para API</h3>
+                    <div class="code-block">
+                        <div class="code-header">
+                            <span class="code-language">bash</span>
+                            <button class="copy-btn" onclick="copyToClipboard(this)">📋 Copiar</button>
+                        </div>
+                        <div class="code-content">
+                            <code>pip install fastapi uvicorn pydantic joblib</code>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="content-item">
+                    <h3>🧪 Librerías para testing</h3>
+                    <div class="code-block">
+                        <div class="code-header">
+                            <span class="code-language">bash</span>
+                            <button class="copy-btn" onclick="copyToClipboard(this)">📋 Copiar</button>
+                        </div>
+                        <div class="code-content">
+                            <code>pip install pytest pytest-cov flake8 black</code>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="content-item">
+                    <h3>📊 Librerías para datos</h3>
+                    <div class="code-block">
+                        <div class="code-header">
+                            <span class="code-language">bash</span>
+                            <button class="copy-btn" onclick="copyToClipboard(this)">📋 Copiar</button>
+                        </div>
+                        <div class="code-content">
+                            <code>pip install great-expectations pyyaml</code>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="content-item">
+                    <h3>💾 Guardar dependencias</h3>
+                    <div class="code-block">
+                        <div class="code-header">
+                            <span class="code-language">bash</span>
+                            <button class="copy-btn" onclick="copyToClipboard(this)">📋 Copiar</button>
+                        </div>
+                        <div class="code-content">
+                            <code>pip freeze > requirements.txt</code>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="content-item">
+                    <h3>✔️ Verificar instalación</h3>
+                    <p>Crea el archivo <code>verificar_setup.py</code>:</p>
+                    <div class="code-block">
+                        <div class="code-header">
+                            <span class="code-language">python</span>
+                            <button class="copy-btn" onclick="copyToClipboard(this)">📋 Copiar</button>
+                        </div>
+                        <div class="code-content">
+                            <code>import sklearn
+import pandas as pd
+import numpy as np
+import mlflow
+import fastapi
+import pytest
+
+print(f"scikit-learn: {sklearn.__version__}")
+print(f"pandas: {pd.__version__}")
+print(f"numpy: {np.__version__}")
+print(f"mlflow: {mlflow.__version__}")
+print(f"fastapi: {fastapi.__version__}")
+print("Todas las librerias instaladas correctamente!")</code>
+                        </div>
+                    </div>
+                    <p style="margin-top: 1rem;">Ejecuta con:</p>
+                    <div class="code-block">
+                        <div class="code-header">
+                            <span class="code-language">bash</span>
+                            <button class="copy-btn" onclick="copyToClipboard(this)">📋 Copiar</button>
+                        </div>
+                        <div class="code-content">
+                            <code>python verificar_setup.py</code>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- PASO 5 -->
+        <section class="section" id="paso5">
+            <h2 class="section-title">
+                <span class="section-step">5</span>
+                Configurar Git
+            </h2>
+            <div class="section-content">
+                <div class="content-item">
+                    <h3>⚙️ Configurar usuario de Git</h3>
+                    <div class="code-block">
+                        <div class="code-header">
+                            <span class="code-language">bash</span>
+                            <button class="copy-btn" onclick="copyToClipboard(this)">📋 Copiar</button>
+                        </div>
+                        <div class="code-content">
+                            <code>git config --global user.name "Tu Nombre"
+git config --global user.email "tu-email@ejemplo.com"</code>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="content-item">
+                    <h3>📝 Inicializar repositorio</h3>
+                    <div class="code-block">
+                        <div class="code-header">
+                            <span class="code-language">bash</span>
+                            <button class="copy-btn" onclick="copyToClipboard(this)">📋 Copiar</button>
+                        </div>
+                        <div class="code-content">
+                            <code>git init</code>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="content-item">
+                    <h3>🚫 Crear .gitignore</h3>
+                    <div class="code-block">
+                        <div class="code-header">
+                            <span class="code-language">bash</span>
+                            <button class="copy-btn" onclick="copyToClipboard(this)">📋 Copiar</button>
+                        </div>
+                        <div class="code-content">
+                            <code>cat > .gitignore << 'EOF'
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.egg-info/
+dist/
+build/
+.eggs/
+model/*.pkl
+model/*.joblib
+mlruns/
+.DS_Store
+.vscode/
+EOF</code>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="content-item">
+                    <h3>✨ Primer commit</h3>
+                    <div class="code-block">
+                        <div class="code-header">
+                            <span class="code-language">bash</span>
+                            <button class="copy-btn" onclick="copyToClipboard(this)">📋 Copiar</button>
+                        </div>
+                        <div class="code-content">
+                            <code>git add .
+git commit -m "Initial commit: project setup"</code>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="content-item">
+                    <h3>🔗 Conectar con GitHub</h3>
+                    <p>Primero, crea un repositorio en <a href="https://github.com" target="_blank">GitHub</a>, luego ejecuta:</p>
+                    <div class="code-block">
+                        <div class="code-header">
+                            <span class="code-language">bash</span>
+                            <button class="copy-btn" onclick="copyToClipboard(this)">📋 Copiar</button>
+                        </div>
+                        <div class="code-content">
+                            <code>git remote add origin https://github.com/tu-usuario/mlops-proyecto.git
+git branch -M main
+git push -u origin main</code>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- PASO 6 -->
+        <section class="section" id="paso6">
+            <h2 class="section-title">
+                <span class="section-step">6</span>
+                Instalar Postman
+            </h2>
+            <div class="section-content">
+                <div class="content-item">
+                    <h3>📥 Descargar e instalar</h3>
+                    <ul>
+                        <li>Accede a <a href="https://www.postman.com/downloads/" target="_blank">https://www.postman.com/downloads/</a></li>
+                        <li>Descarga la versión para tu sistema operativo</li>
+                        <li>Crea una cuenta gratuita (recomendado para sincronizar requests)</li>
+                    </ul>
+                </div>
+
+                <div class="content-item">
+                    <h3>🏗️ Crear Workspace y Collection</h3>
+                    <ol style="margin-left: 1.5rem;">
+                        <li>Abre Postman</li>
+                        <li>Crea un nuevo Workspace: "MLOps Curso"</li>
+                        <li>Dentro del workspace, crea una Collection: "ML API Tests"</li>
+                    </ol>
+                </div>
+
+                <div class="content-item">
+                    <h3>🔑 Configurar variables de entorno</h3>
+                    <ul>
+                        <li>En Postman, ve a Environments</li>
+                        <li>Crea una variable: <code>base_url = http://localhost:8000</code></li>
+                        <li>Crea otra variable: <code>api_version = v1</code></li>
+                    </ul>
+                </div>
+
+                <div class="content-item">
+                    <h3>⚡ Alternativa: Thunder Client en VS Code</h3>
+                    <p>Ya instalaste Thunder Client en el Paso 2. Puedes usarlo directamente desde VS Code para testing de APIs sin necesidad de Postman:</p>
+                    <ul>
+                        <li>Haz clic en el ícono de Thunder Client en la barra lateral de VS Code</li>
+                        <li>Crea requests HTTP directamente sin abrir otra aplicación</li>
+                    </ul>
+                </div>
+
+                <!-- QUIZ for Paso 6 -->
+                <div class="quiz-section">
+                    <div class="quiz-title">Quiz - Checkpoint 2</div>
+                    <div class="quiz-item">
+                        <div class="quiz-question" onclick="toggleQuiz(this)">
+                            <span class="quiz-toggle">▼</span>
+                            Qué ventaja tiene Postman sobre hacer curl desde la terminal?
+                        </div>
+                        <div class="quiz-answer">
+                            Postman permite guardar requests, organizarlas en collections, configurar variables de entorno, automatizar tests de API y colaborar en equipo. Es mucho más visual y fácil de usar que curl para desarrollo iterativo.
+                        </div>
+                    </div>
+                    <div class="quiz-item">
+                        <div class="quiz-question" onclick="toggleQuiz(this)">
+                            <span class="quiz-toggle">▼</span>
+                            Qué archivo debe incluirse siempre en .gitignore para un proyecto Python?
+                        </div>
+                        <div class="quiz-answer">
+                            .venv/, __pycache__/, *.pyc, .pytest_cache/, y archivos de modelo grandes como .pkl y .joblib. Estos archivos son generados localmente y no deben versionarse en Git.
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- PASO 7 -->
+        <section class="section" id="paso7">
+            <h2 class="section-title">
+                <span class="section-step">7</span>
+                Instalar Docker Desktop
+            </h2>
+            <div class="section-content">
+                <div class="content-item">
+                    <h3>📥 Descargar e instalar</h3>
+                    <ul>
+                        <li>Accede a <a href="https://www.docker.com/products/docker-desktop/" target="_blank">https://www.docker.com/products/docker-desktop/</a></li>
+                        <li>Descarga la versión para tu sistema operativo</li>
+                        <li>Sigue el instalador y reinicia tu computadora si es necesario</li>
+                    </ul>
+                </div>
+
+                <div class="content-item">
+                    <h3>✔️ Verificar instalación</h3>
+                    <div class="code-block">
+                        <div class="code-header">
+                            <span class="code-language">bash</span>
+                            <button class="copy-btn" onclick="copyToClipboard(this)">📋 Copiar</button>
+                        </div>
+                        <div class="code-content">
+                            <code>docker --version
+docker compose version
+docker run hello-world</code>
+                        </div>
+                    </div>
+                    <p style="margin-top: 1rem;">Si todo funciona correctamente, deberías ver el mensaje "Hello from Docker!"</p>
+                </div>
+
+                <div class="content-item">
+                    <h3>🎯 Próximos pasos con Docker</h3>
+                    <p>En próximos talleres usaremos Docker para:</p>
+                    <ul>
+                        <li>Contenerizar nuestras APIs de ML</li>
+                        <li>Ejecutar servicios localmente con Docker Compose</li>
+                        <li>Desplegar modelos en producción</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <!-- PASO 8 -->
+        <section class="section" id="paso8">
+            <h2 class="section-title">
+                <span class="section-step">8</span>
+                Configurar MLflow Local
+            </h2>
+            <div class="section-content">
+                <div class="content-item">
+                    <h3>🚀 Iniciar MLflow UI</h3>
+                    <p>MLflow es una plataforma para gestionar ciclos de vida de ML. Ya lo instalaste en el Paso 4. Ahora inicia el servidor local:</p>
+                    <div class="code-block">
+                        <div class="code-header">
+                            <span class="code-language">bash</span>
+                            <button class="copy-btn" onclick="copyToClipboard(this)">📋 Copiar</button>
+                        </div>
+                        <div class="code-content">
+                            <code>mlflow ui --port 5000</code>
+                        </div>
+                    </div>
+                    <p style="margin-top: 1rem;">Luego abre tu navegador en <a href="http://localhost:5000" target="_blank">http://localhost:5000</a></p>
+                </div>
+
+                <div class="content-item">
+                    <h3>📊 Verificar con un experimento de prueba</h3>
+                    <p>Crea el archivo <code>test_mlflow.py</code>:</p>
+                    <div class="code-block">
+                        <div class="code-header">
+                            <span class="code-language">python</span>
+                            <button class="copy-btn" onclick="copyToClipboard(this)">📋 Copiar</button>
+                        </div>
+                        <div class="code-content">
+                            <code>import mlflow
+
+mlflow.set_tracking_uri("http://localhost:5000")
+mlflow.set_experiment("test-setup")
+
+with mlflow.start_run(run_name="verificacion-setup"):
+    mlflow.log_param("test_param", "hello")
+    mlflow.log_metric("test_metric", 1.0)
+    print(f"Run ID: {mlflow.active_run().info.run_id}")
+    print("MLflow local configurado correctamente!")
+    print("Ver en: http://localhost:5000")</code>
+                        </div>
+                    </div>
+                    <p style="margin-top: 1rem;">Ejecuta con:</p>
+                    <div class="code-block">
+                        <div class="code-header">
+                            <span class="code-language">bash</span>
+                            <button class="copy-btn" onclick="copyToClipboard(this)">📋 Copiar</button>
+                        </div>
+                        <div class="code-content">
+                            <code>python test_mlflow.py</code>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="content-item">
+                    <h3>📈 Qué es MLflow</h3>
+                    <ul>
+                        <li><strong>Tracking:</strong> Registra parámetros, métricas y artefactos de tus experimentos</li>
+                        <li><strong>Projects:</strong> Ejecuta código reproducible</li>
+                        <li><strong>Models:</strong> Empaqueta y versionea modelos de ML</li>
+                        <li><strong>Registry:</strong> Gestiona modelos en producción</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <!-- PASO 9 -->
+        <section class="section" id="paso9">
+            <h2 class="section-title">
+                <span class="section-step">9</span>
+                Estructura Final del Proyecto
+            </h2>
+            <div class="section-content">
+                <div class="content-item">
+                    <h3>📁 Estructura recomendada</h3>
+                    <div class="structure-box">
+mlops-proyecto/
+├── .venv/
+├── .vscode/
+│   └── settings.json
+├── app/
+│   ├── __init__.py
+│   ├── main.py
+│   ├── schemas.py
+│   └── model.py
+├── src/
+│   ├── data/
+│   ├── features/
+│   └── models/
+├── tests/
+├── configs/
+│   └── config.yaml
+├── model/
+├── notebooks/
+├── Dockerfile
+├── requirements.txt
+├── .gitignore
+└── README.md
+                    </div>
+                </div>
+
+                <div class="content-item">
+                    <h3>🛠️ Crear la estructura automáticamente</h3>
+                    <div class="code-block">
+                        <div class="code-header">
+                            <span class="code-language">bash</span>
+                            <button class="copy-btn" onclick="copyToClipboard(this)">📋 Copiar</button>
+                        </div>
+                        <div class="code-content">
+                            <code>mkdir -p app src/data src/features src/models tests configs model notebooks
+touch app/__init__.py app/main.py app/schemas.py app/model.py
+touch src/data/__init__.py src/features/__init__.py src/models/__init__.py
+touch configs/config.yaml Dockerfile README.md
+
+echo "Estructura creada!"
+ls -la</code>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="content-item">
+                    <h3>📖 Explicación de directorios</h3>
+                    <ul>
+                        <li><strong>.venv/</strong> - Entorno virtual (no versionado)</li>
+                        <li><strong>.vscode/</strong> - Configuración de VS Code (incluido en repo)</li>
+                        <li><strong>app/</strong> - Código de la API (FastAPI, esquemas, modelos serializados)</li>
+                        <li><strong>src/</strong> - Código de ML (entrenamiento, features, preprocesamiento)</li>
+                        <li><strong>tests/</strong> - Tests unitarios y de integración</li>
+                        <li><strong>configs/</strong> - Archivos de configuración (YAML, JSON)</li>
+                        <li><strong>model/</strong> - Modelos entrenados (.pkl, .joblib)</li>
+                        <li><strong>notebooks/</strong> - Jupyter notebooks de exploración</li>
+                        <li><strong>Dockerfile</strong> - Configuración para contenerizar la app</li>
+                    </ul>
+                </div>
+
+                <!-- QUIZ for Paso 9 -->
+                <div class="quiz-section">
+                    <div class="quiz-title">Quiz - Checkpoint 3</div>
+                    <div class="quiz-item">
+                        <div class="quiz-question" onclick="toggleQuiz(this)">
+                            <span class="quiz-toggle">▼</span>
+                            Por qué se separan los directorios app/ y src/ en la estructura del proyecto?
+                        </div>
+                        <div class="quiz-answer">
+                            app/ contiene el código de la API y serving (lo que exponemos en producción), mientras que src/ contiene el código de ML puro (training, features, preprocesamiento, etc.). Esta separación sigue el principio de responsabilidad única y facilita reutilizar el código de ML en diferentes contextos.
+                        </div>
+                    </div>
+                    <div class="quiz-item">
+                        <div class="quiz-question" onclick="toggleQuiz(this)">
+                            <span class="quiz-toggle">▼</span>
+                            Para qué sirve el archivo .vscode/settings.json?
+                        </div>
+                        <div class="quiz-answer">
+                            Para configurar VS Code de forma consistente en el proyecto: define el intérprete Python a usar, habilita linting y formatting, establece reglas de estilo (line length = 120), y configura autosave. Todos los desarrolladores del proyecto tendrán la misma configuración.
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- RESUMEN FINAL -->
+        <section class="section" style="margin-bottom: 3rem;">
+            <h2 class="section-title">
+                <span class="section-step">✅</span>
+                Completaste el Taller
+            </h2>
+            <div class="section-content">
+                <div class="content-item">
+                    <h3>🎉 Felicitaciones</h3>
+                    <p>Has configurado tu entorno local completo para desarrollo en MLOps:</p>
+                    <ul>
+                        <li>✅ VS Code con extensiones especializadas</li>
+                        <li>✅ Python con entorno virtual aislado</li>
+                        <li>✅ Todas las librerías necesarias para ML</li>
+                        <li>✅ Git configurado para control de versiones</li>
+                        <li>✅ Postman/Thunder Client para testing de APIs</li>
+                        <li>✅ Docker para containerización</li>
+                        <li>✅ MLflow para experiment tracking</li>
+                        <li>✅ Estructura de proyecto profesional</li>
+                    </ul>
+                </div>
+
+                <div class="content-item">
+                    <h3>🚀 Próximos pasos</h3>
+                    <ul>
+                        <li>Crea tu primer modelo de ML en Python</li>
+                        <li>Experimenta con MLflow para trackear tus entrenamientos</li>
+                        <li>Construye una API con FastAPI para servir tu modelo</li>
+                        <li>Escribe tests para tu código con pytest</li>
+                        <li>Containeriza tu API con Docker</li>
+                    </ul>
+                </div>
+
+                <div class="content-item">
+                    <h3>💡 Recursos adicionales</h3>
+                    <ul>
+                        <li><a href="https://code.visualstudio.com/docs" target="_blank">VS Code Docs</a></li>
+                        <li><a href="https://docs.python.org/3/" target="_blank">Python Official Docs</a></li>
+                        <li><a href="https://mlflow.org/docs/latest/index.html" target="_blank">MLflow Documentation</a></li>
+                        <li><a href="https://fastapi.tiangolo.com/" target="_blank">FastAPI Documentation</a></li>
+                        <li><a href="https://docs.docker.com/" target="_blank">Docker Documentation</a></li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        // ============ SIDEBAR NAVIGATION ============
+        const navItems = document.querySelectorAll('.nav-item');
+        const sections = document.querySelectorAll('.section');
+
+        navItems.forEach(item => {
+            item.addEventListener('click', () => {
+                const sectionId = item.getAttribute('data-section');
+                const section = document.getElementById(sectionId);
+
+                navItems.forEach(nav => nav.classList.remove('active'));
+                item.classList.add('active');
+
+                section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+                // Close sidebar on mobile
+                if (window.innerWidth <= 768) {
+                    document.getElementById('sidebar').classList.remove('open');
+                }
+            });
+        });
+
+        // ============ MENU TOGGLE FOR MOBILE ============
+        document.getElementById('menuToggle').addEventListener('click', () => {
+            document.getElementById('sidebar').classList.toggle('open');
+        });
+
+        // Close sidebar when clicking outside on mobile
+        document.addEventListener('click', (e) => {
+            const sidebar = document.getElementById('sidebar');
+            const menuToggle = document.getElementById('menuToggle');
+            if (!sidebar.contains(e.target) && !menuToggle.contains(e.target) && window.innerWidth <= 768) {
+                sidebar.classList.remove('open');
+            }
+        });
+
+        // ============ PROGRESS TRACKER ============
+        const steps = [
+            'Paso 1: VS Code',
+            'Paso 2: Extensiones',
+            'Paso 3: Python & Venv',
+            'Paso 4: Dependencias',
+            'Paso 5: Git',
+            'Paso 6: Postman',
+            'Paso 7: Docker',
+            'Paso 8: MLflow',
+            'Paso 9: Estructura'
+        ];
+
+        const progressItems = document.getElementById('progressItems');
+        steps.forEach((step, index) => {
+            const div = document.createElement('div');
+            div.className = 'progress-item';
+            div.innerHTML = `
+                <input type="checkbox" id="step-${index}" onchange="updateProgress()">
+                <label for="step-${index}">${step}</label>
+            `;
+            progressItems.appendChild(div);
+        });
+
+        function updateProgress() {
+            const checkboxes = document.querySelectorAll('.progress-item input[type="checkbox"]');
+            const checked = Array.from(checkboxes).filter(cb => cb.checked).length;
+            const total = checkboxes.length;
+            const percentage = (checked / total) * 100;
+            document.getElementById('progressFill').style.width = percentage + '%';
+        }
+
+        // ============ COPY TO CLIPBOARD ============
+        function copyToClipboard(button) {
+            const codeBlock = button.closest('.code-block');
+            const code = codeBlock.querySelector('code').textContent;
+
+            navigator.clipboard.writeText(code).then(() => {
+                const originalText = button.textContent;
+                button.textContent = '✓ Copiado';
+                button.classList.add('copied');
+
+                setTimeout(() => {
+                    button.textContent = originalText;
+                    button.classList.remove('copied');
+                }, 2000);
+            });
+        }
+
+        // ============ QUIZ TOGGLES ============
+        function toggleQuiz(element) {
+            const quizItem = element.closest('.quiz-item');
+            quizItem.classList.toggle('open');
+        }
+
+        // ============ SCROLL SPY FOR NAVIGATION ============
+        window.addEventListener('scroll', () => {
+            let current = 'inicio';
+
+            sections.forEach(section => {
+                const sectionTop = section.offsetTop;
+                const sectionHeight = section.clientHeight;
+
+                if (pageYOffset >= sectionTop - 200) {
+                    current = section.getAttribute('id');
+                }
+            });
+
+            navItems.forEach(item => {
+                item.classList.remove('active');
+                if (item.getAttribute('data-section') === current) {
+                    item.classList.add('active');
+                }
+            });
+        });
+
+        // ============ SMOOTH SCROLL ============
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                const target = document.querySelector(this.getAttribute('href'));
+                if (target) {
+                    target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
+            });
+        });
+    </script>
+</body>
+</html>

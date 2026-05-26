@@ -1,0 +1,758 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sesión 3 — Tecnología API para ML</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/4.6.1/reveal.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/4.6.1/theme/black.min.css" id="theme">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/monokai.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --primary: #00D4AA;
+  --primary-dark: #00A88A;
+  --secondary: #1C7293;
+  --accent: #F96167;
+  --bg-dark: #0a0e17;
+  --bg-card: #131a2b;
+  --text-light: #e2e8f0;
+  --text-muted: #8892a4;
+  --gradient-1: linear-gradient(135deg, #00D4AA 0%, #1C7293 100%);
+  --gradient-2: linear-gradient(135deg, #F96167 0%, #F9E795 100%);
+}
+
+/* GLOBAL: prevent any overflow */
+*, *::before, *::after { box-sizing: border-box; }
+.reveal .slides section { overflow: hidden; }
+
+.reveal { font-family: 'Inter', sans-serif; color: var(--text-light); }
+.reveal h1, .reveal h2, .reveal h3 { font-family: 'Inter', sans-serif; font-weight: 800; text-transform: none; letter-spacing: -0.02em; }
+.reveal h1 { font-size: 1.5em; }
+.reveal h2 { font-size: 1.15em; margin-bottom: 0.25em; }
+.reveal h3 { font-size: 0.8em; color: var(--primary); }
+.reveal code, .reveal pre code { font-family: 'JetBrains Mono', monospace; }
+.reveal pre { box-shadow: 0 4px 16px rgba(0,0,0,0.3); border-radius: 8px; font-size: 0.4em; }
+.reveal .slides { text-align: left; }
+.reveal .slides section { padding: 18px 28px; }
+
+/* Title slide */
+.title-slide { text-align: center !important; }
+.title-slide h1 { background: var(--gradient-1); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; font-size: 1.9em !important; margin-bottom: 0.1em; }
+.title-slide .subtitle { font-size: 0.8em; color: var(--text-muted); font-weight: 300; }
+.title-slide .session-badge { display: inline-block; background: var(--gradient-1); color: #0a0e17; padding: 5px 16px; border-radius: 50px; font-weight: 700; font-size: 0.6em; margin-bottom: 10px; }
+.title-slide .docente { color: var(--text-muted); font-size: 0.55em; margin-top: 16px; }
+
+/* Section title */
+.section-title { text-align: center !important; }
+.section-title h2 { background: var(--gradient-1); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; font-size: 1.5em !important; }
+.section-title .section-number { font-size: 3.5em; font-weight: 800; color: rgba(0,212,170,0.10); position: absolute; top: 10%; right: 10%; }
+
+/* Cards */
+.card-grid { display: grid; gap: 10px; margin-top: 10px; }
+.card-grid.cols-2 { grid-template-columns: 1fr 1fr; }
+.card-grid.cols-3 { grid-template-columns: 1fr 1fr 1fr; }
+.card { background: var(--bg-card); border-radius: 10px; padding: 12px 14px; border: 1px solid rgba(255,255,255,0.06); transition: transform 0.3s, border-color 0.3s; }
+.card:hover { transform: translateY(-2px); border-color: var(--primary); }
+.card h4 { color: var(--primary); margin: 0 0 4px 0; font-size: 0.6em; font-weight: 700; }
+.card p, .card li { font-size: 0.42em; color: var(--text-muted); line-height: 1.45; margin: 0; }
+.card ul { padding-left: 12px; margin: 3px 0 0 0; }
+.card .icon { font-size: 1.1em; margin-bottom: 4px; display: block; }
+
+/* Stat callouts */
+.stat-row { display: flex; gap: 16px; justify-content: center; margin: 12px 0; }
+.stat { text-align: center; }
+.stat .number { font-size: 1.8em; font-weight: 800; background: var(--gradient-1); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+.stat .label { font-size: 0.5em; color: var(--text-muted); margin-top: 2px; }
+
+/* Flow/Pipeline */
+.flow { display: flex; align-items: center; justify-content: center; gap: 3px; margin: 10px 0; flex-wrap: wrap; }
+.flow-step { background: var(--bg-card); padding: 6px 8px; border-radius: 6px; font-size: 0.42em; font-weight: 600; border: 1px solid rgba(0,212,170,0.3); white-space: nowrap; }
+.flow-arrow { color: var(--primary); font-size: 0.7em; }
+
+/* Key points */
+.key-point { display: flex; gap: 8px; margin: 6px 0; align-items: flex-start; }
+.key-point .bullet { flex-shrink: 0; width: 20px; height: 20px; background: var(--gradient-1); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.45em; color: #0a0e17; }
+.key-point .text { font-size: 0.48em; color: var(--text-muted); line-height: 1.45; }
+.key-point .text strong { color: var(--text-light); }
+
+/* Comparison table */
+.comparison { width: 100%; border-collapse: separate; border-spacing: 0; margin: 10px 0; font-size: 0.42em; }
+.comparison th { background: var(--primary); color: #0a0e17; padding: 6px 10px; font-weight: 700; text-align: left; }
+.comparison th:first-child { border-radius: 6px 0 0 0; }
+.comparison th:last-child { border-radius: 0 6px 0 0; }
+.comparison td { padding: 5px 10px; background: var(--bg-card); border-bottom: 1px solid rgba(255,255,255,0.04); color: var(--text-muted); }
+.comparison tr:last-child td:first-child { border-radius: 0 0 0 6px; }
+.comparison tr:last-child td:last-child { border-radius: 0 0 6px 0; }
+
+/* Quiz styles */
+.quiz-container { background: var(--bg-card); border-radius: 10px; padding: 14px 16px; border: 2px solid rgba(249,97,103,0.3); margin-top: 8px; }
+.quiz-container h3 { color: var(--accent) !important; margin-bottom: 6px; font-size: 0.65em !important; }
+.quiz-question { font-size: 0.5em; color: var(--text-light); margin-bottom: 8px; font-weight: 600; }
+.quiz-options { list-style: none; padding: 0; margin: 0; }
+.quiz-options li { background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); border-radius: 6px; padding: 6px 10px; margin: 4px 0; font-size: 0.43em; color: var(--text-muted); cursor: pointer; transition: all 0.3s; }
+.quiz-options li:hover { border-color: var(--primary); color: var(--text-light); }
+.quiz-options li.correct { background: rgba(0,212,170,0.15); border-color: var(--primary); color: var(--primary); }
+.quiz-options li.incorrect { background: rgba(249,97,103,0.15); border-color: var(--accent); color: var(--accent); }
+.quiz-feedback { margin-top: 6px; padding: 6px 10px; border-radius: 6px; font-size: 0.4em; display: none; line-height: 1.4; }
+.quiz-feedback.show { display: block; }
+.quiz-feedback.correct { background: rgba(0,212,170,0.1); color: var(--primary); }
+.quiz-feedback.incorrect { background: rgba(249,97,103,0.1); color: var(--accent); }
+
+/* Agenda */
+.agenda-item { display: flex; align-items: center; gap: 8px; margin: 6px 0; }
+.agenda-num { width: 26px; height: 26px; background: var(--gradient-1); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 0.55em; color: #0a0e17; flex-shrink: 0; }
+.agenda-text { font-size: 0.5em; color: var(--text-light); }
+
+/* Tag/badge */
+.tag { display: inline-block; padding: 2px 8px; border-radius: 20px; font-size: 0.38em; font-weight: 600; margin: 2px; }
+.tag-green { background: rgba(0,212,170,0.15); color: var(--primary); }
+.tag-red { background: rgba(249,97,103,0.15); color: var(--accent); }
+.tag-blue { background: rgba(28,114,147,0.25); color: #5bb8d4; }
+
+/* Slide backgrounds */
+.reveal .slides section[data-background-color="#0a0e17"] { background: var(--bg-dark); }
+
+/* Two column layout */
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+
+/* Highlight box */
+.highlight-box { background: rgba(0,212,170,0.08); border-left: 3px solid var(--primary); padding: 8px 12px; border-radius: 0 8px 8px 0; margin: 8px 0; font-size: 0.48em; color: var(--text-light); line-height: 1.45; word-wrap: break-word; }
+
+/* Footer */
+.slide-footer { position: absolute; bottom: 16px; left: 28px; right: 28px; display: flex; justify-content: space-between; font-size: 0.38em; color: var(--text-muted); }
+</style>
+
+</head>
+<body>
+<div class="reveal">
+<div class="slides">
+
+<!-- ============ TITLE ============ -->
+<section data-background-color="#0a0e17">
+  <div class="title-slide">
+    <div class="session-badge">SESION 3</div>
+    <h1>Tecnologia API<br>para ML</h1>
+    <p class="subtitle">REST | Sirviendo Modelos con Azure Container Apps</p>
+    <p class="subtitle" style="font-size:0.5em; margin-top: 8px;">FastAPI | Docker | Deployment</p>
+    <p class="docente">Docente: Omar Munoz &nbsp;|&nbsp; MLOps Immersion & ML Engineering Fundamentals</p>
+  </div>
+</section>
+
+<!-- ============ AGENDA ============ -->
+<section data-background-color="#0a0e17">
+  <h2>Agenda</h2>
+  <div class="agenda-item fragment"><div class="agenda-num">1</div><div class="agenda-text">Que es una API? Definicion y tipos</div></div>
+  <div class="agenda-item fragment"><div class="agenda-num">2</div><div class="agenda-text">REST API: principios fundamentales y diseno</div></div>
+  <div class="agenda-item fragment"><div class="agenda-num">3</div><div class="agenda-text">HTTP: metodos, status codes y autenticacion</div></div>
+  <div class="agenda-item fragment"><div class="agenda-num">4</div><div class="agenda-text">Diseno de APIs robustas para modelos ML</div></div>
+  <div class="agenda-item fragment"><div class="agenda-num">5</div><div class="agenda-text">FastAPI para servir modelos</div></div>
+  <div class="agenda-item fragment"><div class="agenda-num">6</div><div class="agenda-text">Docker y Azure Container Apps</div></div>
+</section>
+
+<!-- ============ SECCION 1: QUE ES UNA API ============ -->
+<section>
+<section data-background-color="#0a0e17" class="section-title">
+  <div class="section-number">01</div>
+  <h2>Que es<br>una API?</h2>
+  <p style="color: var(--text-muted); font-size: 0.6em;">Definicion y tipos</p>
+</section>
+
+<section data-background-color="#0a0e17">
+  <h2>Definicion: API</h2>
+  <div class="highlight-box">
+    <strong>Application Programming Interface:</strong> Contrato que define como dos sistemas se comunican entre si. Expone funcionalidades sin revelar la implementacion interna.
+  </div>
+  <div class="key-point fragment">
+    <div class="bullet">1</div>
+    <div class="text"><strong>Analogia:</strong> El menu de un restaurante es una API. Tu (cliente) ves opciones y haces un pedido; no necesitas conocer como la cocina prepara la comida.</div>
+  </div>
+  <div class="key-point fragment">
+    <div class="bullet">2</div>
+    <div class="text"><strong>En ML:</strong> Sin una API, los modelos entrenados solo viven en notebooks locales. Una API permite que aplicaciones web, moviles y sistemas externos consuman predicciones.</div>
+  </div>
+  <div class="key-point fragment">
+    <div class="bullet">3</div>
+    <div class="text"><strong>Contrato:</strong> Define que datos espera (input), que devolvera (output), como manejar errores, y que restricciones existen (rate limits, autenticacion).</div>
+  </div>
+</section>
+
+<section data-background-color="#0a0e17">
+  <h2>Tipos de APIs</h2>
+  <div class="card-grid cols-3">
+    <div class="card fragment">
+      <span class="icon">🌐</span>
+      <h4>REST API</h4>
+      <ul>
+        <li><strong>Estandar web</strong> basado en HTTP</li>
+        <li>Recursos via URLs y metodos HTTP</li>
+        <li>JSON como formato de datos</li>
+        <li>Facil de documentar y testear</li>
+        <li><strong>Mejor para:</strong> ML serving general, integraciones web</li>
+      </ul>
+    </div>
+    <div class="card fragment">
+      <span class="icon">⚡</span>
+      <h4>gRPC</h4>
+      <ul>
+        <li><strong>Alta performance</strong> y baja latencia</li>
+        <li>Basado en HTTP/2 y Protocol Buffers</li>
+        <li>Soporta streaming bidireccional</li>
+        <li>Tipado y compilado</li>
+        <li><strong>Mejor para:</strong> Microservicios internos, datos masivos</li>
+      </ul>
+    </div>
+    <div class="card fragment">
+      <span class="icon">🔌</span>
+      <h4>WebSocket</h4>
+      <ul>
+        <li><strong>Tiempo real</strong> con conexion persistente</li>
+        <li>Comunicacion bidireccional continua</li>
+        <li>Bajo overhead una vez conectado</li>
+        <li>Ideal para datos en streaming</li>
+        <li><strong>Mejor para:</strong> Live predictions, dashboards</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- QUIZ 1 -->
+<section data-background-color="#0a0e17">
+  <div class="quiz-container" id="quiz1">
+    <h3>Quiz — Definicion de API</h3>
+    <div class="quiz-question">1. Que tipo de API es el mas recomendado como estandar de la industria para servir modelos ML?</div>
+    <ul class="quiz-options" data-correct="0">
+      <li onclick="checkAnswer(this, true)">a) REST API</li>
+      <li onclick="checkAnswer(this, false)">b) gRPC</li>
+      <li onclick="checkAnswer(this, false)">c) WebSocket</li>
+      <li onclick="checkAnswer(this, false)">d) SOAP</li>
+    </ul>
+    <div class="quiz-feedback correct">Correcto! REST API es el estandar ampliamente adoptado para ML serving por su simplicity, flexibilidad y facilidad de integracion.</div>
+    <div class="quiz-feedback incorrect">Incorrecto. Si bien gRPC y WebSocket tienen ventajas, REST API es el estandar de la industria para ML serving por su universalidad.</div>
+  </div>
+</section>
+
+<section data-background-color="#0a0e17">
+  <div class="quiz-container" id="quiz2">
+    <h3>Quiz — Tipos de API</h3>
+    <div class="quiz-question">2. Cual es la principal ventaja de usar gRPC sobre REST para comunicacion entre microservicios internos?</div>
+    <ul class="quiz-options">
+      <li onclick="checkAnswer(this, false)">a) Es mas facil de aprender</li>
+      <li onclick="checkAnswer(this, true)">b) Mejor performance, baja latencia, y soporte para streaming</li>
+      <li onclick="checkAnswer(this, false)">c) No requiere autenticacion</li>
+      <li onclick="checkAnswer(this, false)">d) Funciona sin conexion a internet</li>
+    </ul>
+    <div class="quiz-feedback correct">Correcto! gRPC destaca por alta performance usando HTTP/2 y Protocol Buffers, ideal para comunicacion de baja latencia entre servicios internos.</div>
+    <div class="quiz-feedback incorrect">Incorrecto. gRPC es la opcion correcta para microservicios internos por su performance superior y soporte para streaming bidireccional.</div>
+  </div>
+</section>
+</section>
+
+<!-- ============ SECCION 2: HTTP Y DISENO DE APIS ============ -->
+<section>
+<section data-background-color="#0a0e17" class="section-title">
+  <div class="section-number">02</div>
+  <h2>HTTP y Diseno<br>de APIs</h2>
+  <p style="color: var(--text-muted); font-size: 0.6em;">Metodos, status codes y arquitectura robusta</p>
+</section>
+
+<section data-background-color="#0a0e17">
+  <h2>Metodos HTTP en APIs para ML</h2>
+  <div class="card-grid cols-2">
+    <div class="card fragment">
+      <h4>GET</h4>
+      <p>Obtener informacion. Ejemplo: <code style="font-size: 0.48em;">/api/v1/models</code> → lista de modelos disponibles</p>
+    </div>
+    <div class="card fragment">
+      <h4>POST</h4>
+      <p>Crear/ejecutar accion. Ejemplo: <code style="font-size: 0.48em;">/api/v1/predict</code> → enviar features y obtener prediccion</p>
+    </div>
+    <div class="card fragment">
+      <h4>PUT</h4>
+      <p>Reemplazar recurso completo. Ejemplo: <code style="font-size: 0.48em;">/api/v1/config</code> → actualizar configuracion entera</p>
+    </div>
+    <div class="card fragment">
+      <h4>PATCH</h4>
+      <p>Actualizar parcialmente. Ejemplo: <code style="font-size: 0.48em;">/api/v1/config/threshold</code> → cambiar solo un parametro</p>
+    </div>
+    <div class="card fragment">
+      <h4>DELETE</h4>
+      <p>Eliminar recurso. Ejemplo: <code style="font-size: 0.48em;">/api/v1/models/old-model</code> → retirar modelo en produccion</p>
+    </div>
+  </div>
+</section>
+
+<section data-background-color="#0a0e17">
+  <h2>HTTP Status Codes</h2>
+  <table class="comparison">
+    <tr>
+      <th>Status Code</th>
+      <th>Significado</th>
+      <th>Caso de Uso en ML</th>
+    </tr>
+    <tr>
+      <td><strong>200 OK</strong></td>
+      <td>Exito, respuesta valida</td>
+      <td>Prediccion completada exitosamente</td>
+    </tr>
+    <tr>
+      <td><strong>400 Bad Request</strong></td>
+      <td>Solicitud malformada</td>
+      <td>JSON invalido o faltante en request</td>
+    </tr>
+    <tr>
+      <td><strong>401 Unauthorized</strong></td>
+      <td>Autenticacion requerida</td>
+      <td>API key o token no valido</td>
+    </tr>
+    <tr>
+      <td><strong>422 Unprocessable Entity</strong></td>
+      <td>Datos invalidos semanticamente</td>
+      <td>Validacion de Pydantic falla (feature fuera de rango)</td>
+    </tr>
+    <tr>
+      <td><strong>429 Too Many Requests</strong></td>
+      <td>Rate limit excedido</td>
+      <td>Usuario envio demasiadas predicciones en poco tiempo</td>
+    </tr>
+    <tr>
+      <td><strong>500 Internal Server Error</strong></td>
+      <td>Error en el servidor</td>
+      <td>Exception no manejada durante prediccion</td>
+    </tr>
+  </table>
+</section>
+
+<section data-background-color="#0a0e17">
+  <h2>Diseno Robusto de APIs</h2>
+  <div class="key-point fragment">
+    <div class="bullet">1</div>
+    <div class="text"><strong>Versionado en URL:</strong> <code style="font-size: 0.48em;">/api/v1/predict</code> permite cambios futuros sin romper clientes</div>
+  </div>
+  <div class="key-point fragment">
+    <div class="bullet">2</div>
+    <div class="text"><strong>Request Schema con Pydantic:</strong> Validacion automatica de tipos y valores. Si falla, devuelve 422 con detalle del error</div>
+  </div>
+  <div class="key-point fragment">
+    <div class="bullet">3</div>
+    <div class="text"><strong>Response Schema:</strong> Consistencia en salida. Incluir: prediccion, probabilidades/confianza, version del modelo, request_id para trazabilidad</div>
+  </div>
+  <div class="key-point fragment">
+    <div class="bullet">4</div>
+    <div class="text"><strong>Manejo Estructurado de Errores:</strong> Siempre devolver JSON con codigo de error y mensaje claro, nunca stack traces raw</div>
+  </div>
+  <div class="key-point fragment">
+    <div class="bullet">5</div>
+    <div class="text"><strong>Rate Limiting:</strong> Proteger modelo de abuso. Limitar a N requests por usuario/minuto</div>
+  </div>
+  <div class="key-point fragment">
+    <div class="bullet">6</div>
+    <div class="text"><strong>Documentacion Automatica:</strong> Swagger/ReDoc generan docs interactivas del endpoint automáticamente</div>
+  </div>
+</section>
+
+<!-- QUIZ 3 -->
+<section data-background-color="#0a0e17">
+  <div class="quiz-container" id="quiz3">
+    <h3>Quiz — HTTP Status Codes</h3>
+    <div class="quiz-question">3. Que status code devuelve FastAPI cuando la validacion de Pydantic falla en un POST request?</div>
+    <ul class="quiz-options" data-correct="2">
+      <li onclick="checkAnswer(this, false)">a) 400 Bad Request</li>
+      <li onclick="checkAnswer(this, false)">b) 401 Unauthorized</li>
+      <li onclick="checkAnswer(this, true)">c) 422 Unprocessable Entity</li>
+      <li onclick="checkAnswer(this, false)">d) 500 Internal Server Error</li>
+    </ul>
+    <div class="quiz-feedback correct">Correcto! 422 Unprocessable Entity es el status code standar para errores de validacion de datos (un ejemplo de esto es Pydantic).</div>
+    <div class="quiz-feedback incorrect">Incorrecto. FastAPI devuelve 422 Unprocessable Entity cuando la validacion de Pydantic falla, no 400 o 401.</div>
+  </div>
+</section>
+
+<section data-background-color="#0a0e17">
+  <div class="quiz-container" id="quiz4">
+    <h3>Quiz — Diseno de APIs</h3>
+    <div class="quiz-question">4. Por que es importante incluir un request_id en la response de una API de prediccion?</div>
+    <ul class="quiz-options">
+      <li onclick="checkAnswer(this, false)">a) Para aumentar el rendimiento de la API</li>
+      <li onclick="checkAnswer(this, true)">b) Para trazabilidad: correlacionar logs, debugging y auditorias</li>
+      <li onclick="checkAnswer(this, false)">c) Para reducir el tamano de la respuesta</li>
+      <li onclick="checkAnswer(this, false)">d) Para autenticar automaticamente al usuario</li>
+    </ul>
+    <div class="quiz-feedback correct">Correcto! El request_id permite rastrear una solicitud a traves de logs, sistemas de monitoreo y auditorias, essencial para debugging en produccion.</div>
+    <div class="quiz-feedback incorrect">Incorrecto. El request_id es critico para trazabilidad y correlacion de eventos en produccion, no afecta rendimiento directo.</div>
+  </div>
+</section>
+</section>
+
+<!-- ============ SECCION 3: FASTAPI ============ -->
+<section>
+<section data-background-color="#0a0e17" class="section-title">
+  <div class="section-number">03</div>
+  <h2>FastAPI para<br>servir Modelos</h2>
+  <p style="color: var(--text-muted); font-size: 0.6em;">Framework moderno y de alto rendimiento</p>
+</section>
+
+<section data-background-color="#0a0e17">
+  <h2>Que es FastAPI?</h2>
+  <div class="highlight-box">
+    Framework web moderno para Python construido sobre type hints y Pydantic. Genera documentacion Swagger automaticamente y valida requests de forma nativa.
+  </div>
+  <div class="key-point fragment">
+    <div class="bullet">1</div>
+    <div class="text"><strong>Type Hints:</strong> FastAPI usa annotations como `x: float` para auto-validar y documentar parametros</div>
+  </div>
+  <div class="key-point fragment">
+    <div class="bullet">2</div>
+    <div class="text"><strong>Pydantic:</strong> Validacion de modelos de datos declarativa. Define schema del request, FastAPI valida automaticamente</div>
+  </div>
+  <div class="key-point fragment">
+    <div class="bullet">3</div>
+    <div class="text"><strong>Swagger Automatico:</strong> GET a <code style="font-size: 0.48em;">/docs</code> genera documentacion interactiva y testeable del API</div>
+  </div>
+  <div class="key-point fragment">
+    <div class="bullet">4</div>
+    <div class="text"><strong>Async/Await:</strong> Soporte nativo para operaciones asincronas, mejora throughput bajo carga</div>
+  </div>
+  <div class="key-point fragment">
+    <div class="bullet">5</div>
+    <div class="text"><strong>Uvicorn/Gunicorn:</strong> Servidores ASGI de produccion. Gunicorn maneja multiples workers para paralelismo</div>
+  </div>
+</section>
+
+<section data-background-color="#0a0e17">
+  <h2>Estructura Minima: FastAPI + Modelo</h2>
+  <div class="highlight-box fragment">
+    <strong>1. Schemas Pydantic (request/response):</strong>
+  </div>
+  <div style="font-size: 0.48em; background: rgba(0,0,0,0.3); padding: 12px; border-radius: 8px; margin-bottom: 15px; font-family: 'JetBrains Mono';">
+from pydantic import BaseModel<br>
+class PredictionRequest(BaseModel):<br>
+&nbsp;&nbsp;&nbsp;&nbsp;feature1: float<br>
+&nbsp;&nbsp;&nbsp;&nbsp;feature2: float<br>
+<br>
+class PredictionResponse(BaseModel):<br>
+&nbsp;&nbsp;&nbsp;&nbsp;prediction: float<br>
+&nbsp;&nbsp;&nbsp;&nbsp;confidence: float<br>
+&nbsp;&nbsp;&nbsp;&nbsp;model_version: str
+  </div>
+  <div class="highlight-box fragment">
+    <strong>2. Lifespan event (carga del modelo una sola vez):</strong>
+  </div>
+  <div style="font-size: 0.48em; background: rgba(0,0,0,0.3); padding: 12px; border-radius: 8px; margin-bottom: 15px; font-family: 'JetBrains Mono';">
+@app.on_event("startup")<br>
+async def load_model():<br>
+&nbsp;&nbsp;&nbsp;&nbsp;global model<br>
+&nbsp;&nbsp;&nbsp;&nbsp;model = joblib.load("model.pkl")
+  </div>
+  <div class="highlight-box fragment">
+    <strong>3. Endpoint /predict:</strong>
+  </div>
+  <div style="font-size: 0.48em; background: rgba(0,0,0,0.3); padding: 12px; border-radius: 8px; font-family: 'JetBrains Mono';">
+@app.post("/api/v1/predict")<br>
+async def predict(req: PredictionRequest) -> PredictionResponse:<br>
+&nbsp;&nbsp;&nbsp;&nbsp;pred = model.predict([[req.feature1, req.feature2]])[0]<br>
+&nbsp;&nbsp;&nbsp;&nbsp;return PredictionResponse(prediction=pred, confidence=0.95, model_version="1.0")
+  </div>
+</section>
+
+<section data-background-color="#0a0e17">
+  <h2>Lifespan Events en FastAPI</h2>
+  <div class="key-point fragment">
+    <div class="bullet">1</div>
+    <div class="text"><strong>startup:</strong> Ejecuta una sola vez al iniciar la app. Ideal para cargar el modelo en memoria</div>
+  </div>
+  <div class="key-point fragment">
+    <div class="bullet">2</div>
+    <div class="text"><strong>shutdown:</strong> Ejecuta al apagar. Limpia recursos: cerrar conexiones BD, liberar memoria</div>
+  </div>
+  <div class="key-point fragment">
+    <div class="bullet">3</div>
+    <div class="text"><strong>Ventaja clave:</strong> El modelo se carga UNA SOLA VEZ, no en cada request. Drasticamente mas rapido.</div>
+  </div>
+  <div class="highlight-box fragment">
+    <strong>Comparacion de performance:</strong><br>
+    - Sin lifespan: ~500ms por prediccion (carga modelo cada vez)<br>
+    - Con lifespan: ~5ms por prediccion (modelo ya en memoria)
+  </div>
+</section>
+
+<section data-background-color="#0a0e17">
+  <h2>TestClient para Tests Unitarios</h2>
+  <div style="font-size: 0.48em; background: rgba(0,0,0,0.3); padding: 12px; border-radius: 8px; margin-bottom: 15px; font-family: 'JetBrains Mono';">
+from fastapi.testclient import TestClient<br>
+from app import app<br>
+<br>
+client = TestClient(app)<br>
+<br>
+def test_predict():<br>
+&nbsp;&nbsp;&nbsp;&nbsp;response = client.post("/api/v1/predict", json={<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;"feature1": 5.0,<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;"feature2": 3.2<br>
+&nbsp;&nbsp;&nbsp;&nbsp;})<br>
+&nbsp;&nbsp;&nbsp;&nbsp;assert response.status_code == 200<br>
+&nbsp;&nbsp;&nbsp;&nbsp;assert "prediction" in response.json()
+  </div>
+  <div class="key-point fragment">
+    <div class="bullet">•</div>
+    <div class="text"><strong>Ventaja:</strong> Testea la app sin necesidad de un servidor HTTP real. Rapido y aislado.</div>
+  </div>
+</section>
+
+<!-- QUIZ 5 -->
+<section data-background-color="#0a0e17">
+  <div class="quiz-container" id="quiz5">
+    <h3>Quiz — FastAPI</h3>
+    <div class="quiz-question">5. Cual es la ventaja principal de usar lifespan events en FastAPI?</div>
+    <ul class="quiz-options" data-correct="2">
+      <li onclick="checkAnswer(this, false)">a) Reducen el tamano del codigo</li>
+      <li onclick="checkAnswer(this, false)">b) Mejoran la documentacion automatica</li>
+      <li onclick="checkAnswer(this, true)">c) Cargar el modelo una sola vez al iniciar, no en cada request</li>
+      <li onclick="checkAnswer(this, false)">d) Permiten usar variables globales</li>
+    </ul>
+    <div class="quiz-feedback correct">Correcto! Lifespan events son criticos: cargan el modelo UNA sola vez en startup, making predictions mucho mas rapidas (~5ms vs ~500ms).</div>
+    <div class="quiz-feedback incorrect">Incorrecto. El beneficio clave de lifespan events es cargar el modelo una sola vez al inicio, mejorando drasticamente la latencia de prediccion.</div>
+  </div>
+</section>
+
+<section data-background-color="#0a0e17">
+  <div class="quiz-container" id="quiz6">
+    <h3>Quiz — FastAPI</h3>
+    <div class="quiz-question">6. Que herramienta de FastAPI permite testear endpoints sin necesidad de un servidor HTTP real?</div>
+    <ul class="quiz-options">
+      <li onclick="checkAnswer(this, false)">a) Postman</li>
+      <li onclick="checkAnswer(this, false)">b) Uvicorn</li>
+      <li onclick="checkAnswer(this, true)">c) TestClient</li>
+      <li onclick="checkAnswer(this, false)">d) Gunicorn</li>
+    </ul>
+    <div class="quiz-feedback correct">Correcto! TestClient es la herramienta nativa de FastAPI para tests unitarios sincronos, sin servidor HTTP real.</div>
+    <div class="quiz-feedback incorrect">Incorrecto. FastAPI proporciona TestClient para tests unitarios rapidos y aislados sin servidor HTTP.</div>
+  </div>
+</section>
+</section>
+
+<!-- ============ SECCION 4: DOCKER Y AZURE CONTAINER APPS ============ -->
+<section>
+<section data-background-color="#0a0e17" class="section-title">
+  <div class="section-number">04</div>
+  <h2>Docker y Azure<br>Container Apps</h2>
+  <p style="color: var(--text-muted); font-size: 0.6em;">Deployment y escalado</p>
+</section>
+
+<section data-background-color="#0a0e17">
+  <h2>Docker: Empaquetado de Aplicaciones ML</h2>
+  <div class="two-col">
+    <div>
+      <div class="key-point fragment">
+        <div class="bullet">1</div>
+        <div class="text"><strong>Problema:</strong> "Funciona en mi maquina" pero no en produccion. Dependencias, Python version, drivers GPU</div>
+      </div>
+      <div class="key-point fragment">
+        <div class="bullet">2</div>
+        <div class="text"><strong>Solucion:</strong> Docker empaqueta app + dependencias en imagen portable y reproducible</div>
+      </div>
+      <div class="key-point fragment">
+        <div class="bullet">3</div>
+        <div class="text"><strong>Dockerfile:</strong> Script que define instrucciones: FROM (imagen base), RUN (comandos), COPY (archivos), CMD (comando por defecto)</div>
+      </div>
+    </div>
+    <div>
+      <div style="font-size: 0.6em; background: rgba(0,0,0,0.3); padding: 12px; border-radius: 8px; font-family: 'JetBrains Mono';">
+FROM python:3.10-slim<br>
+WORKDIR /app<br>
+COPY requirements.txt .<br>
+RUN pip install -r requirements.txt<br>
+COPY . .<br>
+CMD ["uvicorn", "app:app", "--host", "0.0.0.0"]
+      </div>
+    </div>
+  </div>
+  <div class="highlight-box fragment" style="margin-top: 20px;">
+    <strong>Multi-stage builds:</strong> Separar build (pesado) de runtime (ligero). Ej: compilar dependencias en Stage 1, copiar solo resultados a Stage 2
+  </div>
+</section>
+
+<section data-background-color="#0a0e17">
+  <h2>Azure Container Apps: Serverless y Escalado</h2>
+  <div class="two-col">
+    <div>
+      <div class="key-point fragment">
+        <div class="bullet">1</div>
+        <div class="text"><strong>Serverless:</strong> No administrar servidores. Azure maneja infraestructura y patching</div>
+      </div>
+      <div class="key-point fragment">
+        <div class="bullet">2</div>
+        <div class="text"><strong>Autoescalado 0-N:</strong> Escala automaticamente de 0 instancias (sin trafico) a N instancias segun carga</div>
+      </div>
+      <div class="key-point fragment">
+        <div class="bullet">3</div>
+        <div class="text"><strong>HTTPS Automatico:</strong> TLS/SSL autogestionado, sin configurar certificados</div>
+      </div>
+      <div class="key-point fragment">
+        <div class="bullet">4</div>
+        <div class="text"><strong>ACR Integration:</strong> Almacenar imagen en Azure Container Registry → Container Apps auto-deploya</div>
+      </div>
+    </div>
+    <div>
+      <div class="highlight-box" style="font-size: 0.48em; line-height: 1.8;">
+        <strong>Flujo Deployment:</strong><br>
+        1. docker build -t myapi:v1 .<br>
+        2. docker push acr.azurecr.io/myapi:v1<br>
+        3. Crear Container App en Azure<br>
+        4. Configurar ingress (puerto, rules)<br>
+        5. Auto-deploy en cambios de imagen
+      </div>
+    </div>
+  </div>
+</section>
+
+<section data-background-color="#0a0e17">
+  <h2>Rolling Updates y Canary Deployment</h2>
+  <div class="card-grid cols-2">
+    <div class="card fragment">
+      <h4>Rolling Update</h4>
+      <p>Reemplaza instancias gradualmente. 100% → 50% old, 50% new → 0% old, 100% new. Sin downtime.</p>
+    </div>
+    <div class="card fragment">
+      <h4>Canary Deployment</h4>
+      <p>Envia pequeno porcentaje de trafico (ej 10%) al nuevo modelo. Si falla, rollback. Si OK, incrementa gradualmente a 100%.</p>
+    </div>
+  </div>
+  <div class="highlight-box fragment" style="margin-top: 20px; text-align: center;">
+    <strong>Beneficio:</strong> Testea nuevas versiones en produccion con usuarios reales sin impactar a todos
+  </div>
+</section>
+
+<!-- QUIZ 7 -->
+<section data-background-color="#0a0e17">
+  <div class="quiz-container" id="quiz7">
+    <h3>Quiz — Docker y Azure</h3>
+    <div class="quiz-question">7. Que significa "scale-to-zero" en Azure Container Apps?</div>
+    <ul class="quiz-options" data-correct="1">
+      <li onclick="checkAnswer(this, false)">a) La app no puede escalarse automaticamente</li>
+      <li onclick="checkAnswer(this, true)">b) El servicio puede escalar a 0 instancias cuando no hay trafico, ahorrando costos</li>
+      <li onclick="checkAnswer(this, false)">c) La app borra todos los datos cuando escala</li>
+      <li onclick="checkAnswer(this, false)">d) Requiere reiniciar manualmente la app</li>
+    </ul>
+    <div class="quiz-feedback correct">Correcto! Scale-to-zero es una caracteristica unica de Container Apps: 0 instancias = 0 costos cuando hay inactividad, escalando automaticamente cuando llega trafico.</div>
+    <div class="quiz-feedback incorrect">Incorrecto. Scale-to-zero significa que Azure reduce automáticamente a 0 instancias sin tráfico, ahorrando costos, escalando nuevamente al llegar demanda.</div>
+  </div>
+</section>
+
+<section data-background-color="#0a0e17">
+  <div class="quiz-container" id="quiz8">
+    <h3>Quiz — Deployment</h3>
+    <div class="quiz-question">8. Que patron de deployment permite enviar un porcentaje pequeno de trafico al nuevo modelo para testear antes de rollout completo?</div>
+    <ul class="quiz-options">
+      <li onclick="checkAnswer(this, false)">a) Blue-Green Deployment</li>
+      <li onclick="checkAnswer(this, true)">b) Canary Deployment</li>
+      <li onclick="checkAnswer(this, false)">c) Rolling Update</li>
+      <li onclick="checkAnswer(this, false)">d) Shadow Deployment</li>
+    </ul>
+    <div class="quiz-feedback correct">Correcto! Canary deployment envía gradualmente trafico (ej 10% → 50% → 100%) al nuevo modelo, permitiendo testeo en produccion con riesgo minimizado.</div>
+    <div class="quiz-feedback incorrect">Incorrecto. Canary deployment es el patron que envía un porcentaje inicial pequeno al nuevo modelo, monitoreando antes de aumentar trafico.</div>
+  </div>
+</section>
+</section>
+
+<!-- ============ SECCION 5: QUIZ ADICIONALES ============ -->
+<section data-background-color="#0a0e17">
+  <div class="quiz-container" id="quiz9">
+    <h3>Quiz — Dockerfile</h3>
+    <div class="quiz-question">9. Que componente de Docker define las instrucciones para construir la imagen?</div>
+    <ul class="quiz-options" data-correct="0">
+      <li onclick="checkAnswer(this, true)">a) Dockerfile</li>
+      <li onclick="checkAnswer(this, false)">b) docker-compose.yml</li>
+      <li onclick="checkAnswer(this, false)">c) Container Registry</li>
+      <li onclick="checkAnswer(this, false)">d) Kubernetes</li>
+    </ul>
+    <div class="quiz-feedback correct">Correcto! El Dockerfile es el archivo que contiene las instrucciones para construir una imagen Docker (FROM, RUN, COPY, CMD, etc).</div>
+    <div class="quiz-feedback incorrect">Incorrecto. El Dockerfile es el componente clave que define como se construye la imagen Docker con instrucciones paso a paso.</div>
+  </div>
+</section>
+
+<!-- ============ RESUMEN ============ -->
+<section data-background-color="#0a0e17">
+  <h2 style="text-align: center;">Resumen — Sesion 3</h2>
+  <div class="key-point fragment">
+    <div class="bullet">1</div>
+    <div class="text">Una <strong>API es el contrato</strong> que permite que sistemas externos consuman predicciones de modelos ML. REST es el estandar de la industria.</div>
+  </div>
+  <div class="key-point fragment">
+    <div class="bullet">2</div>
+    <div class="text"><strong>HTTP status codes</strong> comunican claramente el resultado: 200 OK, 422 validacion fallida, 500 error servidor. Siempre JSON estructurado.</div>
+  </div>
+  <div class="key-point fragment">
+    <div class="bullet">3</div>
+    <div class="text"><strong>FastAPI</strong> con Pydantic + Lifespan events: validacion automatica, documentacion Swagger, y carga eficiente del modelo una sola vez.</div>
+  </div>
+  <div class="key-point fragment">
+    <div class="bullet">4</div>
+    <div class="text"><strong>Docker</strong> empaqueta todo (codigo + dependencias + modelo) en una imagen reproducible; <strong>Azure Container Apps</strong> despliega serverless con scale-to-zero.</div>
+  </div>
+  <div class="key-point fragment">
+    <div class="bullet">5</div>
+    <div class="text"><strong>Canary deployment</strong> y <strong>rolling updates</strong> permiten desplegar nuevas versiones con confianza, monitoreando impacto en produccion.</div>
+  </div>
+  <div class="highlight-box fragment" style="text-align: center; margin-top: 10px;">
+    <strong>Proxima sesion:</strong> Model Monitoring y Observabilidad — Manteniendo Modelos en Produccion
+  </div>
+</section>
+
+</div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/4.6.1/reveal.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/4.6.1/plugin/highlight/highlight.min.js"></script>
+<script>
+Reveal.initialize({
+  hash: true,
+  slideNumber: 'c/t',
+  width: 1280,
+  height: 720,
+  margin: 0.04,
+  transition: 'slide',
+  transitionSpeed: 'default',
+  backgroundTransition: 'fade',
+  plugins: [RevealHighlight],
+  keyboard: true,
+  overview: true,
+  center: false,
+});
+
+function checkAnswer(el, isCorrect) {
+  const container = el.closest('.quiz-container');
+  const options = container.querySelectorAll('.quiz-options li');
+  const feedbacks = container.querySelectorAll('.quiz-feedback');
+
+  // Prevent re-answering
+  if (container.dataset.answered === 'true') return;
+  container.dataset.answered = 'true';
+
+  options.forEach(opt => {
+    opt.style.pointerEvents = 'none';
+    opt.style.opacity = '0.5';
+  });
+
+  if (isCorrect) {
+    el.className = 'correct';
+    el.style.opacity = '1';
+    feedbacks.forEach(f => {
+      if (f.classList.contains('correct')) f.classList.add('show');
+    });
+  } else {
+    el.className = 'incorrect';
+    el.style.opacity = '1';
+    // Highlight the correct answer
+    options.forEach(opt => {
+      if (opt.getAttribute('onclick').includes('true')) {
+        opt.className = 'correct';
+        opt.style.opacity = '1';
+      }
+    });
+    feedbacks.forEach(f => {
+      if (f.classList.contains('incorrect')) f.classList.add('show');
+    });
+  }
+}
+</script>
+</body>
+</html>

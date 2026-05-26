@@ -1,0 +1,2157 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Taller: Pipeline Batch de Monitoreo y Reentrenamiento — VS Code Local</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #00D4AA;
+            --secondary: #1C7293;
+            --accent: #F96167;
+            --bg: #0a0e17;
+            --card: #131a2b;
+            --text-primary: #e8eaed;
+            --text-secondary: #b0b4b8;
+            --border: #2d3748;
+            --success: #34C759;
+            --warning: #FF9500;
+            --error: #F96167;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg);
+            color: var(--text-primary);
+            line-height: 1.6;
+            overflow-x: hidden;
+        }
+
+        /* SIDEBAR */
+        .sidebar {
+            position: fixed;
+            left: 0;
+            top: 0;
+            width: 280px;
+            height: 100vh;
+            background-color: var(--card);
+            border-right: 1px solid var(--border);
+            padding: 24px 0;
+            overflow-y: auto;
+            z-index: 1000;
+        }
+
+        .sidebar-header {
+            padding: 0 24px 24px;
+            border-bottom: 1px solid var(--border);
+            margin-bottom: 24px;
+        }
+
+        .sidebar-title {
+            font-size: 18px;
+            font-weight: 700;
+            color: var(--primary);
+            margin-bottom: 8px;
+        }
+
+        .sidebar-subtitle {
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        .sidebar-nav {
+            list-style: none;
+        }
+
+        .sidebar-nav li {
+            padding: 12px 24px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border-left: 3px solid transparent;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .sidebar-nav li:hover {
+            background-color: rgba(0, 212, 170, 0.1);
+        }
+
+        .sidebar-nav li.active {
+            background-color: rgba(0, 212, 170, 0.15);
+            border-left-color: var(--primary);
+            color: var(--primary);
+        }
+
+        .step-number {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background-color: var(--secondary);
+            font-size: 12px;
+            font-weight: 600;
+            flex-shrink: 0;
+        }
+
+        .sidebar-nav li.active .step-number {
+            background-color: var(--primary);
+            color: var(--bg);
+        }
+
+        .progress-section {
+            padding: 24px;
+            border-top: 1px solid var(--border);
+            margin-top: 24px;
+        }
+
+        .progress-label {
+            font-size: 12px;
+            color: var(--text-secondary);
+            margin-bottom: 12px;
+            font-weight: 500;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 6px;
+            background-color: var(--border);
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--primary), var(--secondary));
+            border-radius: 3px;
+            transition: width 0.3s ease;
+            width: 0%;
+        }
+
+        .progress-text {
+            font-size: 12px;
+            color: var(--text-secondary);
+            margin-top: 8px;
+            text-align: center;
+        }
+
+        /* MAIN CONTENT */
+        .main-container {
+            margin-left: 280px;
+            padding: 40px;
+            max-width: 1200px;
+        }
+
+        .section {
+            display: none;
+            animation: fadeIn 0.4s ease;
+        }
+
+        .section.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .section-header {
+            margin-bottom: 32px;
+        }
+
+        .section-title {
+            font-size: 32px;
+            font-weight: 700;
+            color: var(--primary);
+            margin-bottom: 12px;
+        }
+
+        .section-subtitle {
+            font-size: 16px;
+            color: var(--text-secondary);
+        }
+
+        .step-title {
+            font-size: 24px;
+            font-weight: 700;
+            color: var(--primary);
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .step-checkbox {
+            width: 24px;
+            height: 24px;
+            cursor: pointer;
+            accent-color: var(--primary);
+        }
+
+        .card {
+            background-color: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 24px;
+            margin-bottom: 24px;
+            transition: all 0.3s ease;
+        }
+
+        .card:hover {
+            border-color: var(--primary);
+            box-shadow: 0 0 20px rgba(0, 212, 170, 0.1);
+        }
+
+        .card-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--secondary);
+            margin-bottom: 16px;
+        }
+
+        .code-block {
+            background-color: rgba(0, 0, 0, 0.3);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 16px;
+            margin: 16px 0;
+            position: relative;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 13px;
+            line-height: 1.5;
+            overflow-x: auto;
+        }
+
+        .code-block code {
+            color: var(--text-primary);
+            display: block;
+            white-space: pre;
+        }
+
+        .copy-btn {
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            background-color: var(--secondary);
+            border: none;
+            color: white;
+            padding: 8px 16px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            font-family: 'Inter', sans-serif;
+        }
+
+        .copy-btn:hover {
+            background-color: var(--primary);
+            color: var(--bg);
+        }
+
+        .copy-btn.copied {
+            background-color: var(--success);
+        }
+
+        .command-section {
+            background-color: rgba(0, 212, 170, 0.05);
+            border-left: 3px solid var(--primary);
+            padding: 16px;
+            margin: 16px 0;
+            border-radius: 4px;
+        }
+
+        .command-label {
+            font-size: 12px;
+            color: var(--primary);
+            font-weight: 600;
+            text-transform: uppercase;
+            margin-bottom: 8px;
+        }
+
+        .info-box {
+            background-color: rgba(28, 114, 147, 0.1);
+            border-left: 3px solid var(--secondary);
+            padding: 16px;
+            margin: 16px 0;
+            border-radius: 4px;
+        }
+
+        .info-box strong {
+            color: var(--secondary);
+        }
+
+        .warning-box {
+            background-color: rgba(249, 97, 103, 0.1);
+            border-left: 3px solid var(--accent);
+            padding: 16px;
+            margin: 16px 0;
+            border-radius: 4px;
+        }
+
+        .warning-box strong {
+            color: var(--accent);
+        }
+
+        .success-box {
+            background-color: rgba(52, 199, 89, 0.1);
+            border-left: 3px solid var(--success);
+            padding: 16px;
+            margin: 16px 0;
+            border-radius: 4px;
+        }
+
+        .success-box strong {
+            color: var(--success);
+        }
+
+        .step-content {
+            margin-bottom: 32px;
+        }
+
+        .step-content p {
+            margin-bottom: 16px;
+            color: var(--text-secondary);
+            line-height: 1.8;
+        }
+
+        .step-content ul, .step-content ol {
+            margin-left: 24px;
+            margin-bottom: 16px;
+        }
+
+        .step-content li {
+            margin-bottom: 12px;
+            color: var(--text-secondary);
+            line-height: 1.8;
+        }
+
+        /* SYNTAX HIGHLIGHTING */
+        .keyword { color: #c678dd; }
+        .string { color: #98c379; }
+        .comment { color: #5c6370; font-style: italic; }
+        .number { color: #d19a66; }
+        .function { color: #61afef; }
+        .class-name { color: #e5c07b; }
+
+        /* QUIZ */
+        .quiz-container {
+            background-color: var(--card);
+            border: 2px solid var(--secondary);
+            border-radius: 8px;
+            padding: 24px;
+            margin: 32px 0;
+        }
+
+        .quiz-title {
+            font-size: 18px;
+            font-weight: 700;
+            color: var(--secondary);
+            margin-bottom: 24px;
+        }
+
+        .quiz-question {
+            margin-bottom: 20px;
+        }
+
+        .quiz-question-text {
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 12px;
+        }
+
+        .quiz-options {
+            list-style: none;
+            margin-left: 0;
+        }
+
+        .quiz-option {
+            display: flex;
+            align-items: center;
+            padding: 12px;
+            margin-bottom: 8px;
+            background-color: rgba(0, 212, 170, 0.05);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .quiz-option:hover {
+            background-color: rgba(0, 212, 170, 0.1);
+            border-color: var(--primary);
+        }
+
+        .quiz-option input[type="radio"] {
+            margin-right: 12px;
+            accent-color: var(--primary);
+            cursor: pointer;
+        }
+
+        .quiz-feedback {
+            margin-top: 16px;
+            padding: 12px;
+            border-radius: 6px;
+            display: none;
+            font-weight: 500;
+        }
+
+        .quiz-feedback.show {
+            display: block;
+        }
+
+        .quiz-feedback.correct {
+            background-color: rgba(52, 199, 89, 0.2);
+            color: var(--success);
+            border: 1px solid var(--success);
+        }
+
+        .quiz-feedback.incorrect {
+            background-color: rgba(249, 97, 103, 0.2);
+            color: var(--accent);
+            border: 1px solid var(--accent);
+        }
+
+        .quiz-submit {
+            background-color: var(--primary);
+            border: none;
+            color: var(--bg);
+            padding: 12px 24px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            margin-top: 16px;
+            font-family: 'Inter', sans-serif;
+            transition: all 0.3s ease;
+        }
+
+        .quiz-submit:hover {
+            background-color: var(--secondary);
+            color: white;
+        }
+
+        /* TABLE */
+        .comparison-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 16px 0;
+        }
+
+        .comparison-table th {
+            background-color: var(--secondary);
+            color: white;
+            padding: 12px;
+            text-align: left;
+            font-weight: 600;
+        }
+
+        .comparison-table td {
+            padding: 12px;
+            border-bottom: 1px solid var(--border);
+            color: var(--text-secondary);
+        }
+
+        .comparison-table tr:hover {
+            background-color: rgba(0, 212, 170, 0.05);
+        }
+
+        /* BADGES */
+        .badge {
+            display: inline-block;
+            background-color: var(--secondary);
+            color: white;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 600;
+            margin-left: 8px;
+        }
+
+        .badge.completed {
+            background-color: var(--success);
+        }
+
+        .completion-stats {
+            display: flex;
+            gap: 24px;
+            margin-bottom: 24px;
+            flex-wrap: wrap;
+        }
+
+        .stat-card {
+            flex: 1;
+            min-width: 150px;
+            background-color: var(--card);
+            border: 1px solid var(--border);
+            padding: 16px;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 28px;
+            font-weight: 700;
+            color: var(--primary);
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: var(--text-secondary);
+            margin-top: 8px;
+        }
+
+        /* FOOTER */
+        .footer {
+            text-align: center;
+            padding: 24px;
+            border-top: 1px solid var(--border);
+            color: var(--text-secondary);
+            font-size: 12px;
+            margin-top: 40px;
+        }
+
+        /* RESPONSIVE */
+        @media (max-width: 768px) {
+            .sidebar {
+                width: 100%;
+                height: auto;
+                position: relative;
+                border-right: none;
+                border-bottom: 1px solid var(--border);
+                padding: 16px;
+            }
+            .main-container {
+                margin-left: 0;
+                padding: 20px;
+            }
+            .section-title {
+                font-size: 24px;
+            }
+            .sidebar-nav {
+                display: grid;
+                grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+                gap: 8px;
+            }
+            .sidebar-nav li {
+                padding: 12px 16px;
+                border-left: none;
+                border-bottom: 2px solid transparent;
+            }
+            .sidebar-nav li.active {
+                border-left: none;
+                border-bottom-color: var(--primary);
+            }
+        }
+
+        /* SCROLLBAR */
+        .sidebar::-webkit-scrollbar {
+            width: 6px;
+        }
+        .sidebar::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .sidebar::-webkit-scrollbar-thumb {
+            background: var(--border);
+            border-radius: 3px;
+        }
+        .sidebar::-webkit-scrollbar-thumb:hover {
+            background: var(--primary);
+        }
+    </style>
+</head>
+<body>
+    <!-- SIDEBAR -->
+    <div class="sidebar">
+        <div class="sidebar-header">
+            <div class="sidebar-title">Pipeline Monitoreo</div>
+            <div class="sidebar-subtitle">Batch + Drift + Reentrenamiento</div>
+        </div>
+
+        <ul class="sidebar-nav" id="sidebarNav">
+            <li class="nav-item active" data-section="paso0">
+                <span class="step-number">0</span>
+                <span>Requisitos Previos</span>
+            </li>
+            <li class="nav-item" data-section="paso1">
+                <span class="step-number">1</span>
+                <span>Estructura del Proyecto</span>
+            </li>
+            <li class="nav-item" data-section="paso2">
+                <span class="step-number">2</span>
+                <span>Modelo Base</span>
+            </li>
+            <li class="nav-item" data-section="paso3">
+                <span class="step-number">3</span>
+                <span>Generar Lotes con Drift</span>
+            </li>
+            <li class="nav-item" data-section="paso4">
+                <span class="step-number">4</span>
+                <span>Drift Detector — PSI</span>
+            </li>
+            <li class="nav-item" data-section="paso5">
+                <span class="step-number">5</span>
+                <span>Drift Detector — KS</span>
+            </li>
+            <li class="nav-item" data-section="paso6">
+                <span class="step-number">6</span>
+                <span>Calculadora de Metricas</span>
+            </li>
+            <li class="nav-item" data-section="paso7">
+                <span class="step-number">7</span>
+                <span>Pipeline de Monitoreo</span>
+            </li>
+            <li class="nav-item" data-section="paso8">
+                <span class="step-number">8</span>
+                <span>Ejecutar Todo</span>
+            </li>
+            <li class="nav-item" data-section="paso9">
+                <span class="step-number">9</span>
+                <span>Visualizar Evolucion</span>
+            </li>
+            <li class="nav-item" data-section="paso10">
+                <span class="step-number">10</span>
+                <span>Resumen y Siguientes Pasos</span>
+            </li>
+        </ul>
+
+        <div class="progress-section">
+            <div class="progress-label">PROGRESO GENERAL</div>
+            <div class="progress-bar">
+                <div class="progress-fill" id="progressFill"></div>
+            </div>
+            <div class="progress-text"><span id="completedCount">0</span>/10 Pasos</div>
+        </div>
+    </div>
+
+    <!-- MAIN CONTENT -->
+    <div class="main-container">
+
+        <!-- =============================== PASO 0 =============================== -->
+        <div class="section active" id="paso0">
+            <div class="section-header">
+                <h1 class="section-title">Pipeline Batch de Monitoreo y Reentrenamiento Automatico</h1>
+                <p class="section-subtitle">VS Code Local — Prediccion batch, deteccion de drift y reentrenamiento automatico</p>
+            </div>
+
+            <div class="completion-stats">
+                <div class="stat-card">
+                    <div class="stat-value" id="statsCompleted">0</div>
+                    <div class="stat-label">Pasos Completados</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="statsRemaining">10</div>
+                    <div class="stat-label">Pasos Pendientes</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="statsPercent">0%</div>
+                    <div class="stat-label">Progreso Total</div>
+                </div>
+            </div>
+
+            <div class="step-content">
+                <h2 class="step-title">
+                    <input type="checkbox" class="step-checkbox" data-section="paso0">
+                    Paso 0: Requisitos Previos
+                </h2>
+
+                <div class="card">
+                    <div class="card-title">Herramientas necesarias</div>
+                    <ul>
+                        <li><strong>Python 3.9+</strong> instalado y accesible desde terminal</li>
+                        <li><strong>VS Code</strong> con las extensiones:
+                            <ul>
+                                <li>Python (Microsoft)</li>
+                                <li>Pylance (Microsoft)</li>
+                            </ul>
+                        </li>
+                        <li><strong>pip</strong> actualizado: <code style="background: rgba(0,0,0,0.3); padding: 2px 6px; border-radius: 3px; font-family: 'JetBrains Mono', monospace; font-size: 13px;">python -m pip install --upgrade pip</code></li>
+                    </ul>
+                </div>
+
+                <div class="card">
+                    <div class="card-title">Instalar dependencias</div>
+                    <p>Ejecuta el siguiente comando en tu terminal para instalar todas las librerias necesarias:</p>
+
+                    <div class="code-block">
+                        <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+                        <code>pip install scikit-learn pandas numpy scipy matplotlib joblib</code>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-title">Verificar instalacion</div>
+                    <p>Confirma que todo esta correctamente instalado:</p>
+
+                    <div class="code-block">
+                        <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+                        <code>python -c "import sklearn; print(sklearn.__version__)"
+python -c "import pandas; print(pandas.__version__)"
+python -c "import scipy; print(scipy.__version__)"
+python -c "import matplotlib; print(matplotlib.__version__)"</code>
+                    </div>
+
+                    <div class="success-box">
+                        <strong>Resultado esperado:</strong> Deberias ver los numeros de version de cada libreria sin errores. scikit-learn debe ser >= 1.0.
+                    </div>
+                </div>
+
+                <div class="info-box">
+                    <strong>Nota:</strong> Este taller es la version local (VS Code) del pipeline de monitoreo. Construiremos el mismo sistema de prediccion batch, deteccion de drift y reentrenamiento automatico, pero ejecutandolo completamente desde tu maquina local.
+                </div>
+            </div>
+        </div>
+
+        <!-- =============================== PASO 1 =============================== -->
+        <div class="section" id="paso1">
+            <div class="section-header">
+                <h2 class="step-title">
+                    <input type="checkbox" class="step-checkbox" data-section="paso1">
+                    Paso 1: Estructura del Proyecto en VS Code
+                </h2>
+            </div>
+
+            <div class="step-content">
+                <div class="card">
+                    <div class="card-title">Crear la estructura de carpetas</div>
+                    <p>Abre VS Code y crea la siguiente estructura de proyecto. Puedes usar la terminal integrada de VS Code (Ctrl+` o Cmd+`):</p>
+
+                    <div class="code-block">
+                        <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+                        <code>mkdir -p monitoring-pipeline/data/batches
+mkdir -p monitoring-pipeline/model
+mkdir -p monitoring-pipeline/logs
+cd monitoring-pipeline
+touch generate_batches.py monitoring_pipeline.py drift_detector.py
+touch metrics_calculator.py trainer.py run_all.py visualize.py</code>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-title">Estructura final del proyecto</div>
+                    <div class="code-block">
+                        <code><span class="string">monitoring-pipeline/</span>
+├── data/
+│   ├── credit_risk_dataset.csv
+│   └── batches/
+├── model/
+│   ├── model.pkl
+│   └── feature_names.pkl
+├── logs/
+│   └── monitoring_log.csv
+├── generate_batches.py
+├── monitoring_pipeline.py
+├── drift_detector.py
+├── metrics_calculator.py
+├── trainer.py
+├── run_all.py
+└── visualize.py</code>
+                    </div>
+                </div>
+
+                <div class="warning-box">
+                    <strong>Importante:</strong> Copia el archivo <code style="font-family: 'JetBrains Mono', monospace;">credit_risk_dataset.csv</code> de talleres anteriores a la carpeta <code style="font-family: 'JetBrains Mono', monospace;">data/</code>. Este dataset es el mismo que usamos en el taller de modelo de riesgo crediticio.
+                </div>
+
+                <div class="info-box">
+                    <strong>Estructura de archivos:</strong>
+                    <ul>
+                        <li><strong>trainer.py</strong> — Entrenamiento y evaluacion del modelo base</li>
+                        <li><strong>generate_batches.py</strong> — Generacion de lotes con y sin drift</li>
+                        <li><strong>drift_detector.py</strong> — Deteccion de drift (PSI + KS test)</li>
+                        <li><strong>metrics_calculator.py</strong> — Calculo de metricas de modelo y negocio</li>
+                        <li><strong>monitoring_pipeline.py</strong> — Orquestador principal del monitoreo</li>
+                        <li><strong>run_all.py</strong> — Script principal que ejecuta todo el pipeline</li>
+                        <li><strong>visualize.py</strong> — Visualizacion de la evolucion del modelo</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- =============================== PASO 2 =============================== -->
+        <div class="section" id="paso2">
+            <div class="section-header">
+                <h2 class="step-title">
+                    <input type="checkbox" class="step-checkbox" data-section="paso2">
+                    Paso 2: Entrenar el Modelo Base (trainer.py)
+                </h2>
+            </div>
+
+            <div class="step-content">
+                <p>Este modulo se encarga de entrenar el modelo de clasificacion de riesgo crediticio. Usa un RandomForest y guarda tanto el modelo como los nombres de features para garantizar consistencia en los lotes futuros.</p>
+
+                <div class="card">
+                    <div class="card-title">trainer.py — Codigo completo</div>
+
+                    <div class="code-block">
+                        <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+                        <code><span class="comment"># trainer.py</span>
+<span class="keyword">import</span> pandas <span class="keyword">as</span> pd
+<span class="keyword">import</span> numpy <span class="keyword">as</span> np
+<span class="keyword">from</span> sklearn.model_selection <span class="keyword">import</span> train_test_split
+<span class="keyword">from</span> sklearn.ensemble <span class="keyword">import</span> <span class="class-name">RandomForestClassifier</span>
+<span class="keyword">from</span> sklearn.metrics <span class="keyword">import</span> (
+    accuracy_score, precision_score, recall_score,
+    f1_score, roc_auc_score
+)
+<span class="keyword">import</span> joblib
+<span class="keyword">import</span> os
+
+
+<span class="keyword">def</span> <span class="function">train_model</span>(data_path=<span class="string">"data/credit_risk_dataset.csv"</span>, model_dir=<span class="string">"model"</span>):
+    <span class="string">"""Entrena el modelo base de riesgo crediticio."""</span>
+    <span class="function">print</span>(<span class="string">"="</span> * <span class="number">60</span>)
+    <span class="function">print</span>(<span class="string">"ENTRENAMIENTO DEL MODELO BASE"</span>)
+    <span class="function">print</span>(<span class="string">"="</span> * <span class="number">60</span>)
+
+    <span class="comment"># Cargar datos</span>
+    df = pd.<span class="function">read_csv</span>(data_path)
+    <span class="function">print</span>(<span class="string">f"Dataset cargado: {df.shape[0]} filas, {df.shape[1]} columnas"</span>)
+
+    <span class="comment"># Preparar features y target</span>
+    target = <span class="string">"default"</span>
+    X = df.<span class="function">drop</span>(columns=[target])
+    y = df[target]
+
+    <span class="comment"># One-hot encoding para variables categoricas</span>
+    X = pd.<span class="function">get_dummies</span>(X)
+
+    <span class="comment"># Guardar nombres de features</span>
+    feature_names = X.columns.tolist()
+    os.<span class="function">makedirs</span>(model_dir, exist_ok=<span class="keyword">True</span>)
+    joblib.<span class="function">dump</span>(feature_names, os.path.<span class="function">join</span>(model_dir, <span class="string">"feature_names.pkl"</span>))
+    <span class="function">print</span>(<span class="string">f"Features guardadas: {len(feature_names)} columnas"</span>)
+
+    <span class="comment"># Split train/test</span>
+    X_train, X_test, y_train, y_test = <span class="function">train_test_split</span>(
+        X, y, test_size=<span class="number">0.2</span>, random_state=<span class="number">42</span>, stratify=y
+    )
+    <span class="function">print</span>(<span class="string">f"Train: {X_train.shape[0]} | Test: {X_test.shape[0]}"</span>)
+
+    <span class="comment"># Entrenar modelo</span>
+    model = <span class="class-name">RandomForestClassifier</span>(
+        n_estimators=<span class="number">100</span>,
+        max_depth=<span class="number">8</span>,
+        random_state=<span class="number">42</span>,
+        n_jobs=-<span class="number">1</span>
+    )
+    model.<span class="function">fit</span>(X_train, y_train)
+
+    <span class="comment"># Evaluar</span>
+    y_pred = model.<span class="function">predict</span>(X_test)
+    y_proba = model.<span class="function">predict_proba</span>(X_test)[:, <span class="number">1</span>]
+
+    metrics = {
+        <span class="string">"accuracy"</span>: <span class="function">accuracy_score</span>(y_test, y_pred),
+        <span class="string">"precision"</span>: <span class="function">precision_score</span>(y_test, y_pred),
+        <span class="string">"recall"</span>: <span class="function">recall_score</span>(y_test, y_pred),
+        <span class="string">"f1"</span>: <span class="function">f1_score</span>(y_test, y_pred),
+        <span class="string">"auc_roc"</span>: <span class="function">roc_auc_score</span>(y_test, y_proba),
+    }
+
+    <span class="function">print</span>(<span class="string">"\nMetricas del modelo base:"</span>)
+    <span class="keyword">for</span> name, value <span class="keyword">in</span> metrics.<span class="function">items</span>():
+        <span class="function">print</span>(<span class="string">f"  {name:&lt;12}: {value:.4f}"</span>)
+
+    <span class="comment"># Guardar modelo</span>
+    model_path = os.path.<span class="function">join</span>(model_dir, <span class="string">"model.pkl"</span>)
+    joblib.<span class="function">dump</span>(model, model_path)
+    <span class="function">print</span>(<span class="string">f"\nModelo guardado en: {model_path}"</span>)
+
+    <span class="keyword">return</span> model, feature_names, metrics
+
+
+<span class="keyword">if</span> __name__ == <span class="string">"__main__"</span>:
+    <span class="function">train_model</span>()</code>
+                    </div>
+                </div>
+
+                <div class="command-section">
+                    <div class="command-label">Ejecutar</div>
+                    <div class="code-block">
+                        <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+                        <code>python trainer.py</code>
+                    </div>
+                </div>
+
+                <div class="success-box">
+                    <strong>Salida esperada:</strong>
+                    <div class="code-block">
+                        <code>============================================================
+ENTRENAMIENTO DEL MODELO BASE
+============================================================
+Dataset cargado: 32581 filas, 12 columnas
+Features guardadas: 18 columnas
+Train: 26064 | Test: 6517
+
+Metricas del modelo base:
+  accuracy    : 0.9340
+  precision   : 0.8821
+  recall      : 0.7523
+  f1          : 0.8120
+  auc_roc     : 0.9562
+
+Modelo guardado en: model/model.pkl</code>
+                    </div>
+                </div>
+
+                <!-- QUIZ -->
+                <div class="quiz-container">
+                    <div class="quiz-title">Quiz - Paso 2</div>
+                    <div class="quiz-question">
+                        <div class="quiz-question-text">1. ¿Por que guardamos feature_names.pkl junto con el modelo?</div>
+                        <ul class="quiz-options">
+                            <li class="quiz-option">
+                                <input type="radio" name="quiz2-1" value="a"> Para ahorrar espacio en disco
+                            </li>
+                            <li class="quiz-option">
+                                <input type="radio" name="quiz2-1" value="b"> Para garantizar que los lotes futuros tengan las mismas columnas en el mismo orden
+                            </li>
+                            <li class="quiz-option">
+                                <input type="radio" name="quiz2-1" value="c"> Porque sklearn lo requiere obligatoriamente
+                            </li>
+                            <li class="quiz-option">
+                                <input type="radio" name="quiz2-1" value="d"> Para que el modelo entrene mas rapido
+                            </li>
+                        </ul>
+                        <div class="quiz-feedback feedback-2-1"></div>
+                    </div>
+                    <button class="quiz-submit" onclick="checkQuiz(2)">Verificar Respuesta</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- =============================== PASO 3 =============================== -->
+        <div class="section" id="paso3">
+            <div class="section-header">
+                <h2 class="step-title">
+                    <input type="checkbox" class="step-checkbox" data-section="paso3">
+                    Paso 3: Generar Lotes con Drift (generate_batches.py)
+                </h2>
+            </div>
+
+            <div class="step-content">
+                <p>Generamos 6 lotes de datos que simulan la llegada de nuevos datos al modelo en produccion. Los primeros 3 lotes son estables (sin drift) y los ultimos 3 introducen drift progresivo para probar la deteccion automatica.</p>
+
+                <div class="card">
+                    <div class="card-title">generate_batches.py — Codigo completo</div>
+
+                    <div class="code-block">
+                        <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+                        <code><span class="comment"># generate_batches.py</span>
+<span class="keyword">import</span> pandas <span class="keyword">as</span> pd
+<span class="keyword">import</span> numpy <span class="keyword">as</span> np
+<span class="keyword">import</span> os
+
+
+<span class="keyword">def</span> <span class="function">generate_batches</span>(data_path=<span class="string">"data/credit_risk_dataset.csv"</span>, output_dir=<span class="string">"data/batches"</span>, n_batches=<span class="number">6</span>, batch_size=<span class="number">500</span>):
+    <span class="string">"""Genera lotes de datos: 3 estables + 3 con drift progresivo."""</span>
+    <span class="function">print</span>(<span class="string">"="</span> * <span class="number">60</span>)
+    <span class="function">print</span>(<span class="string">"GENERACION DE LOTES DE DATOS"</span>)
+    <span class="function">print</span>(<span class="string">"="</span> * <span class="number">60</span>)
+
+    df = pd.<span class="function">read_csv</span>(data_path)
+    os.<span class="function">makedirs</span>(output_dir, exist_ok=<span class="keyword">True</span>)
+
+    <span class="comment"># Identificar columnas numericas</span>
+    numeric_cols = df.<span class="function">select_dtypes</span>(include=[np.number]).columns.tolist()
+    target = <span class="string">"default"</span>
+    <span class="keyword">if</span> target <span class="keyword">in</span> numeric_cols:
+        numeric_cols.<span class="function">remove</span>(target)
+
+    drift_factors = [<span class="number">0.0</span>, <span class="number">0.0</span>, <span class="number">0.0</span>, <span class="number">0.3</span>, <span class="number">0.6</span>, <span class="number">0.9</span>]
+
+    <span class="keyword">for</span> i <span class="keyword">in</span> <span class="function">range</span>(n_batches):
+        <span class="comment"># Muestrear del dataset original</span>
+        batch = df.<span class="function">sample</span>(n=batch_size, random_state=<span class="number">42</span> + i).<span class="function">copy</span>()
+        drift_factor = drift_factors[i]
+
+        <span class="keyword">if</span> drift_factor > <span class="number">0</span>:
+            <span class="comment"># Aplicar drift a columnas numericas</span>
+            <span class="keyword">for</span> col <span class="keyword">in</span> numeric_cols:
+                noise = np.random.<span class="function">normal</span>(
+                    loc=drift_factor * batch[col].<span class="function">std</span>(),
+                    scale=drift_factor * batch[col].<span class="function">std</span>() * <span class="number">0.5</span>,
+                    size=<span class="function">len</span>(batch)
+                )
+                batch[col] = batch[col] + noise
+
+            <span class="comment"># Concept drift: modificar relacion con target</span>
+            <span class="keyword">if</span> drift_factor >= <span class="number">0.6</span>:
+                flip_mask = np.random.<span class="function">random</span>(<span class="function">len</span>(batch)) < drift_factor * <span class="number">0.3</span>
+                batch.<span class="function">loc</span>[flip_mask, target] = <span class="number">1</span> - batch.<span class="function">loc</span>[flip_mask, target]
+
+        <span class="comment"># Guardar lote</span>
+        batch_path = os.path.<span class="function">join</span>(output_dir, <span class="string">f"batch_{i}.csv"</span>)
+        batch.<span class="function">to_csv</span>(batch_path, index=<span class="keyword">False</span>)
+
+        default_rate = batch[target].<span class="function">mean</span>()
+        drift_label = <span class="string">"ESTABLE"</span> <span class="keyword">if</span> drift_factor == <span class="number">0</span> <span class="keyword">else</span> <span class="string">f"DRIFT ({drift_factor})"</span>
+        <span class="function">print</span>(<span class="string">f"  Batch {i}: {len(batch)} muestras | {drift_label:&lt;16} | Default rate: {default_rate:.3f}"</span>)
+
+    <span class="function">print</span>(<span class="string">f"\n{n_batches} lotes generados en: {output_dir}/"</span>)
+
+
+<span class="keyword">if</span> __name__ == <span class="string">"__main__"</span>:
+    <span class="function">generate_batches</span>()</code>
+                    </div>
+                </div>
+
+                <div class="command-section">
+                    <div class="command-label">Ejecutar</div>
+                    <div class="code-block">
+                        <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+                        <code>python generate_batches.py</code>
+                    </div>
+                </div>
+
+                <div class="success-box">
+                    <strong>Salida esperada:</strong>
+                    <div class="code-block">
+                        <code>============================================================
+GENERACION DE LOTES DE DATOS
+============================================================
+  Batch 0: 500 muestras | ESTABLE          | Default rate: 0.218
+  Batch 1: 500 muestras | ESTABLE          | Default rate: 0.224
+  Batch 2: 500 muestras | ESTABLE          | Default rate: 0.210
+  Batch 3: 500 muestras | DRIFT (0.3)      | Default rate: 0.232
+  Batch 4: 500 muestras | DRIFT (0.6)      | Default rate: 0.284
+  Batch 5: 500 muestras | DRIFT (0.9)      | Default rate: 0.346
+
+6 lotes generados en: data/batches/</code>
+                    </div>
+                </div>
+
+                <div class="info-box">
+                    <strong>Tipos de drift simulado:</strong>
+                    <ul>
+                        <li><strong>Batch 3 (drift_factor=0.3):</strong> Desplazamiento leve en distribuciones de age e income</li>
+                        <li><strong>Batch 4 (drift_factor=0.6):</strong> Desplazamiento moderado, credit scores bajan</li>
+                        <li><strong>Batch 5 (drift_factor=0.9):</strong> Drift severo + concept drift (cambia la relacion entre features y target)</li>
+                    </ul>
+                </div>
+
+                <!-- QUIZ -->
+                <div class="quiz-container">
+                    <div class="quiz-title">Quiz - Paso 3</div>
+                    <div class="quiz-question">
+                        <div class="quiz-question-text">1. ¿Que tipo de drift introduce el cambio en la relacion edad → default?</div>
+                        <ul class="quiz-options">
+                            <li class="quiz-option">
+                                <input type="radio" name="quiz3-1" value="a"> Data drift (covariate shift)
+                            </li>
+                            <li class="quiz-option">
+                                <input type="radio" name="quiz3-1" value="b"> Concept drift
+                            </li>
+                            <li class="quiz-option">
+                                <input type="radio" name="quiz3-1" value="c"> Label drift
+                            </li>
+                            <li class="quiz-option">
+                                <input type="radio" name="quiz3-1" value="d"> Feature drift
+                            </li>
+                        </ul>
+                        <div class="quiz-feedback feedback-3-1"></div>
+                    </div>
+                    <button class="quiz-submit" onclick="checkQuiz(3)">Verificar Respuesta</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- =============================== PASO 4 =============================== -->
+        <div class="section" id="paso4">
+            <div class="section-header">
+                <h2 class="step-title">
+                    <input type="checkbox" class="step-checkbox" data-section="paso4">
+                    Paso 4: Detector de Drift — PSI (drift_detector.py parte 1)
+                </h2>
+            </div>
+
+            <div class="step-content">
+                <p>El Population Stability Index (PSI) mide cuanto ha cambiado la distribucion de una variable comparando un periodo de referencia contra el periodo actual. Es una de las metricas mas usadas en la industria financiera para monitoreo de modelos.</p>
+
+                <div class="info-box">
+                    <strong>Formula del PSI paso a paso:</strong>
+                    <ol>
+                        <li>Dividir los datos de referencia y actuales en <strong>N bins</strong> (usamos percentiles)</li>
+                        <li>Calcular la <strong>proporcion</strong> de observaciones en cada bin para ambos conjuntos</li>
+                        <li>Aplicar suavizado (smoothing) para evitar divisiones por cero</li>
+                        <li>PSI = <strong>sum( (actual_i - referencia_i) * ln(actual_i / referencia_i) )</strong></li>
+                    </ol>
+                    <br>
+                    <strong>Ejemplo numerico:</strong>
+                    <table class="comparison-table" style="margin-top: 8px;">
+                        <tr><th>Bin</th><th>Ref %</th><th>Actual %</th><th>(A-R)*ln(A/R)</th></tr>
+                        <tr><td>1</td><td>0.20</td><td>0.18</td><td>-0.0021</td></tr>
+                        <tr><td>2</td><td>0.20</td><td>0.22</td><td>0.0019</td></tr>
+                        <tr><td>3</td><td>0.20</td><td>0.15</td><td>-0.0139</td></tr>
+                        <tr><td>4</td><td>0.20</td><td>0.25</td><td>0.0112</td></tr>
+                        <tr><td>5</td><td>0.20</td><td>0.20</td><td>0.0000</td></tr>
+                        <tr><td colspan="3"><strong>PSI Total</strong></td><td><strong>-0.0029</strong></td></tr>
+                    </table>
+                    <p style="margin-top: 8px; color: var(--text-secondary);">PSI = -0.003 → Interpretacion: Sin cambio significativo</p>
+                </div>
+
+                <div class="card">
+                    <div class="card-title">Interpretacion del PSI</div>
+                    <table class="comparison-table">
+                        <tr><th>PSI</th><th>Interpretacion</th><th>Accion</th></tr>
+                        <tr><td>&lt; 0.10</td><td>Sin cambio significativo</td><td>No se requiere accion</td></tr>
+                        <tr><td>0.10 - 0.25</td><td>Cambio moderado</td><td>Investigar y monitorear</td></tr>
+                        <tr><td>&gt; 0.25</td><td>Cambio significativo</td><td>Reentrenamiento recomendado</td></tr>
+                    </table>
+                </div>
+
+                <div class="card">
+                    <div class="card-title">drift_detector.py — Parte 1: PSI</div>
+
+                    <div class="code-block">
+                        <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+                        <code><span class="comment"># drift_detector.py</span>
+<span class="keyword">import</span> numpy <span class="keyword">as</span> np
+<span class="keyword">from</span> scipy <span class="keyword">import</span> stats
+
+
+<span class="keyword">def</span> <span class="function">calculate_psi</span>(reference, current, n_bins=<span class="number">10</span>):
+    <span class="string">"""
+    Calcula el Population Stability Index (PSI).
+
+    Args:
+        reference: array con datos de referencia
+        current: array con datos actuales
+        n_bins: numero de bins para discretizar
+
+    Returns:
+        float: valor del PSI
+    """</span>
+    <span class="comment"># Crear bins basados en percentiles del conjunto de referencia</span>
+    percentiles = np.<span class="function">linspace</span>(<span class="number">0</span>, <span class="number">100</span>, n_bins + <span class="number">1</span>)
+    bins = np.<span class="function">percentile</span>(reference, percentiles)
+    bins[<span class="number">0</span>] = -np.inf
+    bins[-<span class="number">1</span>] = np.inf
+
+    <span class="comment"># Calcular proporciones por bin</span>
+    ref_counts = np.<span class="function">histogram</span>(reference, bins=bins)[<span class="number">0</span>]
+    cur_counts = np.<span class="function">histogram</span>(current, bins=bins)[<span class="number">0</span>]
+
+    <span class="comment"># Convertir a proporciones con suavizado</span>
+    smoothing = <span class="number">1e-6</span>
+    ref_proportions = (ref_counts + smoothing) / (ref_counts.<span class="function">sum</span>() + smoothing * n_bins)
+    cur_proportions = (cur_counts + smoothing) / (cur_counts.<span class="function">sum</span>() + smoothing * n_bins)
+
+    <span class="comment"># Calcular PSI</span>
+    psi = np.<span class="function">sum</span>(
+        (cur_proportions - ref_proportions) * np.<span class="function">log</span>(cur_proportions / ref_proportions)
+    )
+
+    <span class="keyword">return</span> psi</code>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- =============================== PASO 5 =============================== -->
+        <div class="section" id="paso5">
+            <div class="section-header">
+                <h2 class="step-title">
+                    <input type="checkbox" class="step-checkbox" data-section="paso5">
+                    Paso 5: Detector de Drift — KS Test (drift_detector.py parte 2)
+                </h2>
+            </div>
+
+            <div class="step-content">
+                <p>El test de Kolmogorov-Smirnov (KS) es un test estadistico no parametrico que compara dos distribuciones. Calcula la distancia maxima entre las funciones de distribucion acumulada (CDF) de ambas muestras.</p>
+
+                <div class="info-box">
+                    <strong>¿Como funciona el KS test?</strong>
+                    <ul>
+                        <li><strong>D-statistic:</strong> Distancia maxima entre las CDFs de referencia y actual</li>
+                        <li><strong>p-value:</strong> Probabilidad de que ambas distribuciones sean iguales</li>
+                        <li>Si <strong>p-value &lt; 0.05</strong> → Rechazamos la hipotesis nula → Drift detectado</li>
+                    </ul>
+                </div>
+
+                <div class="card">
+                    <div class="card-title">drift_detector.py — Parte 2: KS + funciones de deteccion</div>
+                    <p>Agrega las siguientes funciones al archivo <code style="font-family: 'JetBrains Mono', monospace;">drift_detector.py</code> debajo de calculate_psi():</p>
+
+                    <div class="code-block">
+                        <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+                        <code><span class="keyword">def</span> <span class="function">calculate_ks</span>(reference, current):
+    <span class="string">"""
+    Calcula el test de Kolmogorov-Smirnov entre dos distribuciones.
+
+    Args:
+        reference: array con datos de referencia
+        current: array con datos actuales
+
+    Returns:
+        tuple: (d_statistic, p_value)
+    """</span>
+    d_stat, p_value = stats.<span class="function">ks_2samp</span>(reference, current)
+    <span class="keyword">return</span> d_stat, p_value
+
+
+<span class="keyword">def</span> <span class="function">detect_drift</span>(reference_df, current_df, numerical_features,
+                  psi_threshold=<span class="number">0.20</span>, ks_alpha=<span class="number">0.05</span>):
+    <span class="string">"""
+    Detecta drift en todas las features numericas usando PSI y KS.
+
+    Args:
+        reference_df: DataFrame de referencia
+        current_df: DataFrame actual
+        numerical_features: lista de features numericas
+        psi_threshold: umbral para PSI
+        ks_alpha: nivel de significancia para KS
+
+    Returns:
+        dict: resultados del analisis de drift
+    """</span>
+    results = {
+        <span class="string">"features"</span>: {},
+        <span class="string">"drift_detected"</span>: <span class="keyword">False</span>,
+        <span class="string">"drifted_features"</span>: [],
+        <span class="string">"summary"</span>: {}
+    }
+
+    <span class="keyword">for</span> feature <span class="keyword">in</span> numerical_features:
+        <span class="keyword">if</span> feature <span class="keyword">not in</span> reference_df.columns <span class="keyword">or</span> feature <span class="keyword">not in</span> current_df.columns:
+            <span class="keyword">continue</span>
+
+        ref_values = reference_df[feature].<span class="function">dropna</span>().values
+        cur_values = current_df[feature].<span class="function">dropna</span>().values
+
+        <span class="keyword">if</span> <span class="function">len</span>(ref_values) == <span class="number">0</span> <span class="keyword">or</span> <span class="function">len</span>(cur_values) == <span class="number">0</span>:
+            <span class="keyword">continue</span>
+
+        <span class="comment"># Calcular PSI</span>
+        psi = <span class="function">calculate_psi</span>(ref_values, cur_values)
+
+        <span class="comment"># Calcular KS</span>
+        ks_stat, ks_pvalue = <span class="function">calculate_ks</span>(ref_values, cur_values)
+
+        <span class="comment"># Determinar si hay drift</span>
+        psi_drift = psi > psi_threshold
+        ks_drift = ks_pvalue < ks_alpha
+        has_drift = psi_drift <span class="keyword">or</span> ks_drift
+
+        results[<span class="string">"features"</span>][feature] = {
+            <span class="string">"psi"</span>: psi,
+            <span class="string">"psi_drift"</span>: psi_drift,
+            <span class="string">"ks_statistic"</span>: ks_stat,
+            <span class="string">"ks_pvalue"</span>: ks_pvalue,
+            <span class="string">"ks_drift"</span>: ks_drift,
+            <span class="string">"drift"</span>: has_drift
+        }
+
+        <span class="keyword">if</span> has_drift:
+            results[<span class="string">"drifted_features"</span>].<span class="function">append</span>(feature)
+
+    results[<span class="string">"drift_detected"</span>] = <span class="function">len</span>(results[<span class="string">"drifted_features"</span>]) > <span class="number">0</span>
+    results[<span class="string">"summary"</span>] = {
+        <span class="string">"total_features"</span>: <span class="function">len</span>(results[<span class="string">"features"</span>]),
+        <span class="string">"drifted_count"</span>: <span class="function">len</span>(results[<span class="string">"drifted_features"</span>]),
+        <span class="string">"drift_detected"</span>: results[<span class="string">"drift_detected"</span>]
+    }
+
+    <span class="keyword">return</span> results
+
+
+<span class="keyword">def</span> <span class="function">print_drift_report</span>(results):
+    <span class="string">"""Imprime un reporte formateado de los resultados de drift."""</span>
+    <span class="function">print</span>(<span class="string">"\n--- Reporte de Drift ---"</span>)
+    <span class="function">print</span>(<span class="string">f"{'Feature':&lt;25} {'PSI':&gt;8} {'PSI Drift':&gt;10} {'KS Stat':&gt;8} {'KS p-val':&gt;10} {'Drift':&gt;6}"</span>)
+    <span class="function">print</span>(<span class="string">"-"</span> * <span class="number">72</span>)
+
+    <span class="keyword">for</span> feature, data <span class="keyword">in</span> results[<span class="string">"features"</span>].<span class="function">items</span>():
+        psi_flag = <span class="string">"SI"</span> <span class="keyword">if</span> data[<span class="string">"psi_drift"</span>] <span class="keyword">else</span> <span class="string">"no"</span>
+        drift_flag = <span class="string">"** SI **"</span> <span class="keyword">if</span> data[<span class="string">"drift"</span>] <span class="keyword">else</span> <span class="string">"no"</span>
+        <span class="function">print</span>(<span class="string">f"{feature:&lt;25} {data['psi']:&gt;8.4f} {psi_flag:&gt;10} {data['ks_statistic']:&gt;8.4f} {data['ks_pvalue']:&gt;10.4f} {drift_flag:&gt;6}"</span>)
+
+    summary = results[<span class="string">"summary"</span>]
+    <span class="function">print</span>(<span class="string">f"\nResumen: {summary['drifted_count']}/{summary['total_features']} features con drift"</span>)
+    <span class="keyword">if</span> results[<span class="string">"drift_detected"</span>]:
+        <span class="function">print</span>(<span class="string">f"Features afectadas: {', '.join(results['drifted_features'])}"</span>)</code>
+                    </div>
+                </div>
+
+                <!-- QUIZ -->
+                <div class="quiz-container">
+                    <div class="quiz-title">Quiz - Paso 5</div>
+                    <div class="quiz-question">
+                        <div class="quiz-question-text">1. Si PSI=0.05 pero KS p-value=0.01, ¿debemos preocuparnos por drift?</div>
+                        <ul class="quiz-options">
+                            <li class="quiz-option">
+                                <input type="radio" name="quiz5-1" value="a"> No, porque el PSI esta por debajo del umbral
+                            </li>
+                            <li class="quiz-option">
+                                <input type="radio" name="quiz5-1" value="b"> Si, porque el KS test detecta diferencias estadisticamente significativas que PSI puede no capturar
+                            </li>
+                            <li class="quiz-option">
+                                <input type="radio" name="quiz5-1" value="c"> No, ambas metricas deben estar por encima del umbral
+                            </li>
+                            <li class="quiz-option">
+                                <input type="radio" name="quiz5-1" value="d"> Depende del tamano de la muestra
+                            </li>
+                        </ul>
+                        <div class="quiz-feedback feedback-5-1"></div>
+                    </div>
+                    <button class="quiz-submit" onclick="checkQuiz(5)">Verificar Respuesta</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- =============================== PASO 6 =============================== -->
+        <div class="section" id="paso6">
+            <div class="section-header">
+                <h2 class="step-title">
+                    <input type="checkbox" class="step-checkbox" data-section="paso6">
+                    Paso 6: Calculadora de Metricas (metrics_calculator.py)
+                </h2>
+            </div>
+
+            <div class="step-content">
+                <p>Ademas de las metricas tecnicas del modelo (AUC, F1, etc.), necesitamos medir el impacto de negocio. Este modulo calcula ambos tipos de metricas para dar una vision completa del rendimiento del modelo en produccion.</p>
+
+                <div class="card">
+                    <div class="card-title">metrics_calculator.py — Codigo completo</div>
+
+                    <div class="code-block">
+                        <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+                        <code><span class="comment"># metrics_calculator.py</span>
+<span class="keyword">import</span> numpy <span class="keyword">as</span> np
+<span class="keyword">from</span> sklearn.metrics <span class="keyword">import</span> (
+    accuracy_score, precision_score, recall_score,
+    f1_score, roc_auc_score
+)
+
+
+<span class="keyword">def</span> <span class="function">calculate_model_metrics</span>(y_true, y_pred, y_proba):
+    <span class="string">"""
+    Calcula metricas tecnicas del modelo.
+
+    Returns:
+        dict: metricas del modelo
+    """</span>
+    metrics = {
+        <span class="string">"accuracy"</span>: <span class="function">accuracy_score</span>(y_true, y_pred),
+        <span class="string">"precision"</span>: <span class="function">precision_score</span>(y_true, y_pred, zero_division=<span class="number">0</span>),
+        <span class="string">"recall"</span>: <span class="function">recall_score</span>(y_true, y_pred, zero_division=<span class="number">0</span>),
+        <span class="string">"f1"</span>: <span class="function">f1_score</span>(y_true, y_pred, zero_division=<span class="number">0</span>),
+        <span class="string">"auc_roc"</span>: <span class="function">roc_auc_score</span>(y_true, y_proba),
+    }
+    <span class="keyword">return</span> metrics
+
+
+<span class="keyword">def</span> <span class="function">calculate_business_metrics</span>(y_true, y_pred, loan_amounts=<span class="keyword">None</span>):
+    <span class="string">"""
+    Calcula metricas de impacto de negocio.
+
+    Args:
+        y_true: etiquetas reales (1=default, 0=no default)
+        y_pred: predicciones del modelo
+        loan_amounts: montos de prestamo (opcional)
+
+    Returns:
+        dict: metricas de negocio
+    """</span>
+    <span class="keyword">if</span> loan_amounts <span class="keyword">is None</span>:
+        loan_amounts = np.<span class="function">full</span>(<span class="function">len</span>(y_true), <span class="number">10000</span>)  <span class="comment"># Monto promedio por defecto</span>
+
+    <span class="comment"># Aprobados = prediccion de NO default (y_pred == 0)</span>
+    approved_mask = y_pred == <span class="number">0</span>
+
+    total = <span class="function">len</span>(y_true)
+    approved = approved_mask.<span class="function">sum</span>()
+    approval_rate = approved / total <span class="keyword">if</span> total > <span class="number">0</span> <span class="keyword">else</span> <span class="number">0</span>
+
+    <span class="comment"># Default rate general vs default rate entre aprobados</span>
+    actual_default_rate = y_true.<span class="function">mean</span>()
+    approved_defaults = y_true[approved_mask].<span class="function">sum</span>() <span class="keyword">if</span> approved > <span class="number">0</span> <span class="keyword">else</span> <span class="number">0</span>
+    approved_default_rate = approved_defaults / approved <span class="keyword">if</span> approved > <span class="number">0</span> <span class="keyword">else</span> <span class="number">0</span>
+
+    <span class="comment"># Metricas financieras</span>
+    interest_rate = <span class="number">0.12</span>  <span class="comment"># 12% tasa de interes</span>
+    approved_amounts = loan_amounts[approved_mask]
+    expected_revenue = approved_amounts.<span class="function">sum</span>() * interest_rate
+    lost_to_default = loan_amounts[approved_mask & (y_true == <span class="number">1</span>)].<span class="function">sum</span>()
+    net_revenue = expected_revenue - lost_to_default
+
+    metrics = {
+        <span class="string">"approval_rate"</span>: approval_rate,
+        <span class="string">"actual_default_rate"</span>: actual_default_rate,
+        <span class="string">"approved_default_rate"</span>: approved_default_rate,
+        <span class="string">"expected_revenue"</span>: expected_revenue,
+        <span class="string">"lost_to_default"</span>: lost_to_default,
+        <span class="string">"net_revenue"</span>: net_revenue,
+    }
+    <span class="keyword">return</span> metrics
+
+
+<span class="keyword">def</span> <span class="function">print_metrics_report</span>(model_metrics, business_metrics):
+    <span class="string">"""Imprime un reporte formateado de todas las metricas."""</span>
+    <span class="function">print</span>(<span class="string">"\n--- Metricas del Modelo ---"</span>)
+    <span class="keyword">for</span> name, value <span class="keyword">in</span> model_metrics.<span class="function">items</span>():
+        <span class="function">print</span>(<span class="string">f"  {name:&lt;12}: {value:.4f}"</span>)
+
+    <span class="function">print</span>(<span class="string">"\n--- Metricas de Negocio ---"</span>)
+    <span class="function">print</span>(<span class="string">f"  {'Tasa aprobacion':&lt;25}: {business_metrics['approval_rate']:.2%}"</span>)
+    <span class="function">print</span>(<span class="string">f"  {'Default rate general':&lt;25}: {business_metrics['actual_default_rate']:.2%}"</span>)
+    <span class="function">print</span>(<span class="string">f"  {'Default rate aprobados':&lt;25}: {business_metrics['approved_default_rate']:.2%}"</span>)
+    <span class="function">print</span>(<span class="string">f"  {'Revenue esperado':&lt;25}: ${business_metrics['expected_revenue']:,.2f}"</span>)
+    <span class="function">print</span>(<span class="string">f"  {'Perdida por default':&lt;25}: ${business_metrics['lost_to_default']:,.2f}"</span>)
+    <span class="function">print</span>(<span class="string">f"  {'Revenue neto':&lt;25}: ${business_metrics['net_revenue']:,.2f}"</span>)</code>
+                    </div>
+                </div>
+
+                <!-- QUIZ -->
+                <div class="quiz-container">
+                    <div class="quiz-title">Quiz - Paso 6</div>
+                    <div class="quiz-question">
+                        <div class="quiz-question-text">1. ¿Por que medir "approved_default_rate" y no solo el default rate general?</div>
+                        <ul class="quiz-options">
+                            <li class="quiz-option">
+                                <input type="radio" name="quiz6-1" value="a"> Porque es mas facil de calcular
+                            </li>
+                            <li class="quiz-option">
+                                <input type="radio" name="quiz6-1" value="b"> Porque el impacto financiero real viene de los defaults entre los prestamos que SI aprobamos
+                            </li>
+                            <li class="quiz-option">
+                                <input type="radio" name="quiz6-1" value="c"> Porque sklearn solo calcula esa metrica
+                            </li>
+                            <li class="quiz-option">
+                                <input type="radio" name="quiz6-1" value="d"> Porque el default rate general siempre es cero
+                            </li>
+                        </ul>
+                        <div class="quiz-feedback feedback-6-1"></div>
+                    </div>
+                    <button class="quiz-submit" onclick="checkQuiz(6)">Verificar Respuesta</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- =============================== PASO 7 =============================== -->
+        <div class="section" id="paso7">
+            <div class="section-header">
+                <h2 class="step-title">
+                    <input type="checkbox" class="step-checkbox" data-section="paso7">
+                    Paso 7: Pipeline de Monitoreo (monitoring_pipeline.py)
+                </h2>
+            </div>
+
+            <div class="step-content">
+                <p>Este es el orquestador principal. Para cada lote nuevo, carga el modelo, preprocesa los datos, ejecuta la deteccion de drift, calcula metricas y decide si reentrenar. Todo se registra en un log CSV.</p>
+
+                <div class="card">
+                    <div class="card-title">monitoring_pipeline.py — Codigo completo</div>
+
+                    <div class="code-block">
+                        <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+                        <code><span class="comment"># monitoring_pipeline.py</span>
+<span class="keyword">import</span> pandas <span class="keyword">as</span> pd
+<span class="keyword">import</span> numpy <span class="keyword">as</span> np
+<span class="keyword">import</span> joblib
+<span class="keyword">import</span> os
+<span class="keyword">from</span> datetime <span class="keyword">import</span> datetime
+<span class="keyword">from</span> sklearn.model_selection <span class="keyword">import</span> train_test_split
+<span class="keyword">from</span> sklearn.ensemble <span class="keyword">import</span> <span class="class-name">RandomForestClassifier</span>
+
+<span class="keyword">from</span> drift_detector <span class="keyword">import</span> detect_drift, print_drift_report
+<span class="keyword">from</span> metrics_calculator <span class="keyword">import</span> (
+    calculate_model_metrics, calculate_business_metrics,
+    print_metrics_report
+)
+
+
+<span class="comment"># Umbrales de monitoreo</span>
+THRESHOLDS = {
+    <span class="string">"auc_min"</span>: <span class="number">0.70</span>,
+    <span class="string">"f1_min"</span>: <span class="number">0.50</span>,
+    <span class="string">"psi_max"</span>: <span class="number">0.20</span>,
+    <span class="string">"ks_alpha"</span>: <span class="number">0.05</span>,
+}
+
+
+<span class="keyword">def</span> <span class="function">load_model</span>(model_dir=<span class="string">"model"</span>):
+    <span class="string">"""Carga el modelo y los nombres de features."""</span>
+    model = joblib.<span class="function">load</span>(os.path.<span class="function">join</span>(model_dir, <span class="string">"model.pkl"</span>))
+    feature_names = joblib.<span class="function">load</span>(os.path.<span class="function">join</span>(model_dir, <span class="string">"feature_names.pkl"</span>))
+    <span class="keyword">return</span> model, feature_names
+
+
+<span class="keyword">def</span> <span class="function">preprocess_batch</span>(batch_df, feature_names, target=<span class="string">"default"</span>):
+    <span class="string">"""Preprocesa un lote para que coincida con las features del modelo."""</span>
+    X = batch_df.<span class="function">drop</span>(columns=[target], errors=<span class="string">"ignore"</span>)
+    y = batch_df[target] <span class="keyword">if</span> target <span class="keyword">in</span> batch_df.columns <span class="keyword">else</span> <span class="keyword">None</span>
+
+    <span class="comment"># One-hot encoding</span>
+    X = pd.<span class="function">get_dummies</span>(X)
+
+    <span class="comment"># Alinear columnas con las del modelo</span>
+    <span class="keyword">for</span> col <span class="keyword">in</span> feature_names:
+        <span class="keyword">if</span> col <span class="keyword">not in</span> X.columns:
+            X[col] = <span class="number">0</span>
+    X = X[feature_names]
+
+    <span class="keyword">return</span> X, y
+
+
+<span class="keyword">def</span> <span class="function">train_model_from_data</span>(X_train, y_train):
+    <span class="string">"""Entrena un nuevo modelo con los datos proporcionados."""</span>
+    model = <span class="class-name">RandomForestClassifier</span>(
+        n_estimators=<span class="number">100</span>,
+        max_depth=<span class="number">8</span>,
+        random_state=<span class="number">42</span>,
+        n_jobs=-<span class="number">1</span>
+    )
+    model.<span class="function">fit</span>(X_train, y_train)
+    <span class="keyword">return</span> model
+
+
+<span class="keyword">def</span> <span class="function">run_monitoring</span>(batch_path, batch_id, reference_path=<span class="string">"data/credit_risk_dataset.csv"</span>,
+                   model_dir=<span class="string">"model"</span>, log_path=<span class="string">"logs/monitoring_log.csv"</span>):
+    <span class="string">"""
+    Ejecuta el pipeline de monitoreo para un lote.
+
+    Returns:
+        dict: resultados del monitoreo
+    """</span>
+    <span class="function">print</span>(<span class="string">f"\n{'='*60}"</span>)
+    <span class="function">print</span>(<span class="string">f"MONITOREO - BATCH {batch_id}"</span>)
+    <span class="function">print</span>(<span class="string">f"{'='*60}"</span>)
+
+    <span class="comment"># 1. Cargar modelo y datos</span>
+    model, feature_names = <span class="function">load_model</span>(model_dir)
+    batch_df = pd.<span class="function">read_csv</span>(batch_path)
+    reference_df = pd.<span class="function">read_csv</span>(reference_path)
+
+    <span class="function">print</span>(<span class="string">f"Lote cargado: {len(batch_df)} muestras"</span>)
+
+    <span class="comment"># 2. Preprocesar</span>
+    X_batch, y_batch = <span class="function">preprocess_batch</span>(batch_df, feature_names)
+
+    <span class="comment"># 3. Predicciones</span>
+    y_pred = model.<span class="function">predict</span>(X_batch)
+    y_proba = model.<span class="function">predict_proba</span>(X_batch)[:, <span class="number">1</span>]
+
+    <span class="comment"># 4. Detectar drift</span>
+    numerical_features = reference_df.<span class="function">select_dtypes</span>(
+        include=[np.number]
+    ).columns.tolist()
+    <span class="keyword">if</span> <span class="string">"default"</span> <span class="keyword">in</span> numerical_features:
+        numerical_features.<span class="function">remove</span>(<span class="string">"default"</span>)
+
+    drift_results = <span class="function">detect_drift</span>(
+        reference_df, batch_df, numerical_features,
+        psi_threshold=THRESHOLDS[<span class="string">"psi_max"</span>],
+        ks_alpha=THRESHOLDS[<span class="string">"ks_alpha"</span>]
+    )
+    <span class="function">print_drift_report</span>(drift_results)
+
+    <span class="comment"># 5. Calcular metricas</span>
+    model_metrics = <span class="function">calculate_model_metrics</span>(y_batch, y_pred, y_proba)
+    business_metrics = <span class="function">calculate_business_metrics</span>(y_batch, y_pred)
+    <span class="function">print_metrics_report</span>(model_metrics, business_metrics)
+
+    <span class="comment"># 6. Decision de reentrenamiento</span>
+    needs_retrain = <span class="keyword">False</span>
+    retrain_reasons = []
+
+    <span class="keyword">if</span> drift_results[<span class="string">"drift_detected"</span>]:
+        needs_retrain = <span class="keyword">True</span>
+        retrain_reasons.<span class="function">append</span>(<span class="string">"Drift detectado"</span>)
+
+    <span class="keyword">if</span> model_metrics[<span class="string">"auc_roc"</span>] < THRESHOLDS[<span class="string">"auc_min"</span>]:
+        needs_retrain = <span class="keyword">True</span>
+        retrain_reasons.<span class="function">append</span>(<span class="string">f"AUC ({model_metrics['auc_roc']:.4f}) &lt; {THRESHOLDS['auc_min']}"</span>)
+
+    <span class="keyword">if</span> model_metrics[<span class="string">"f1"</span>] < THRESHOLDS[<span class="string">"f1_min"</span>]:
+        needs_retrain = <span class="keyword">True</span>
+        retrain_reasons.<span class="function">append</span>(<span class="string">f"F1 ({model_metrics['f1']:.4f}) &lt; {THRESHOLDS['f1_min']}"</span>)
+
+    <span class="comment"># 7. Reentrenar si es necesario</span>
+    <span class="keyword">if</span> needs_retrain:
+        <span class="function">print</span>(<span class="string">f"\n*** REENTRENAMIENTO ACTIVADO ***"</span>)
+        <span class="function">print</span>(<span class="string">f"Razones: {'; '.join(retrain_reasons)}"</span>)
+
+        <span class="comment"># Combinar datos originales con el lote nuevo</span>
+        X_ref, y_ref = <span class="function">preprocess_batch</span>(reference_df, feature_names)
+        X_combined = pd.<span class="function">concat</span>([X_ref, X_batch], ignore_index=<span class="keyword">True</span>)
+        y_combined = pd.<span class="function">concat</span>([y_ref, y_batch], ignore_index=<span class="keyword">True</span>)
+
+        <span class="comment"># Entrenar nuevo modelo</span>
+        new_model = <span class="function">train_model_from_data</span>(X_combined, y_combined)
+
+        <span class="comment"># Evaluar nuevo modelo en el batch actual</span>
+        y_pred_new = new_model.<span class="function">predict</span>(X_batch)
+        y_proba_new = new_model.<span class="function">predict_proba</span>(X_batch)[:, <span class="number">1</span>]
+        new_metrics = <span class="function">calculate_model_metrics</span>(y_batch, y_pred_new, y_proba_new)
+
+        <span class="function">print</span>(<span class="string">f"\nMetricas post-reentrenamiento:"</span>)
+        <span class="keyword">for</span> name, value <span class="keyword">in</span> new_metrics.<span class="function">items</span>():
+            old_val = model_metrics[name]
+            diff = value - old_val
+            arrow = <span class="string">"↑"</span> <span class="keyword">if</span> diff > <span class="number">0</span> <span class="keyword">else</span> <span class="string">"↓"</span>
+            <span class="function">print</span>(<span class="string">f"  {name:&lt;12}: {value:.4f} ({arrow} {abs(diff):.4f})"</span>)
+
+        <span class="comment"># Guardar nuevo modelo</span>
+        joblib.<span class="function">dump</span>(new_model, os.path.<span class="function">join</span>(model_dir, <span class="string">"model.pkl"</span>))
+        <span class="function">print</span>(<span class="string">f"Nuevo modelo guardado."</span>)
+    <span class="keyword">else</span>:
+        <span class="function">print</span>(<span class="string">f"\nModelo estable. No se requiere reentrenamiento."</span>)
+
+    <span class="comment"># 8. Registrar en log</span>
+    os.<span class="function">makedirs</span>(os.path.<span class="function">dirname</span>(log_path), exist_ok=<span class="keyword">True</span>)
+    log_entry = {
+        <span class="string">"timestamp"</span>: datetime.<span class="function">now</span>().<span class="function">isoformat</span>(),
+        <span class="string">"batch_id"</span>: batch_id,
+        <span class="string">"n_samples"</span>: <span class="function">len</span>(batch_df),
+        <span class="string">"auc_roc"</span>: model_metrics[<span class="string">"auc_roc"</span>],
+        <span class="string">"f1"</span>: model_metrics[<span class="string">"f1"</span>],
+        <span class="string">"drift_detected"</span>: drift_results[<span class="string">"drift_detected"</span>],
+        <span class="string">"n_drifted_features"</span>: drift_results[<span class="string">"summary"</span>][<span class="string">"drifted_count"</span>],
+        <span class="string">"retrained"</span>: needs_retrain,
+        <span class="string">"approval_rate"</span>: business_metrics[<span class="string">"approval_rate"</span>],
+        <span class="string">"default_rate"</span>: business_metrics[<span class="string">"actual_default_rate"</span>],
+        <span class="string">"net_revenue"</span>: business_metrics[<span class="string">"net_revenue"</span>],
+    }
+
+    log_df = pd.<span class="class-name">DataFrame</span>([log_entry])
+    <span class="keyword">if</span> os.path.<span class="function">exists</span>(log_path):
+        existing = pd.<span class="function">read_csv</span>(log_path)
+        log_df = pd.<span class="function">concat</span>([existing, log_df], ignore_index=<span class="keyword">True</span>)
+    log_df.<span class="function">to_csv</span>(log_path, index=<span class="keyword">False</span>)
+
+    <span class="keyword">return</span> {
+        <span class="string">"batch_id"</span>: batch_id,
+        <span class="string">"model_metrics"</span>: model_metrics,
+        <span class="string">"business_metrics"</span>: business_metrics,
+        <span class="string">"drift_results"</span>: drift_results,
+        <span class="string">"retrained"</span>: needs_retrain,
+    }</code>
+                    </div>
+                </div>
+
+                <!-- QUIZ -->
+                <div class="quiz-container">
+                    <div class="quiz-title">Quiz - Paso 7</div>
+                    <div class="quiz-question">
+                        <div class="quiz-question-text">1. ¿Por que combinar datos originales con el lote nuevo para reentrenar?</div>
+                        <ul class="quiz-options">
+                            <li class="quiz-option">
+                                <input type="radio" name="quiz7-1" value="a"> Para tener mas datos y evitar overfitting al lote nuevo, manteniendo el conocimiento del patron original
+                            </li>
+                            <li class="quiz-option">
+                                <input type="radio" name="quiz7-1" value="b"> Porque sklearn requiere un minimo de 1000 muestras
+                            </li>
+                            <li class="quiz-option">
+                                <input type="radio" name="quiz7-1" value="c"> Para duplicar el tamano del dataset
+                            </li>
+                            <li class="quiz-option">
+                                <input type="radio" name="quiz7-1" value="d"> No es necesario, solo el lote nuevo es suficiente
+                            </li>
+                        </ul>
+                        <div class="quiz-feedback feedback-7-1"></div>
+                    </div>
+                    <button class="quiz-submit" onclick="checkQuiz(7)">Verificar Respuesta</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- =============================== PASO 8 =============================== -->
+        <div class="section" id="paso8">
+            <div class="section-header">
+                <h2 class="step-title">
+                    <input type="checkbox" class="step-checkbox" data-section="paso8">
+                    Paso 8: Ejecutar Todo (run_all.py)
+                </h2>
+            </div>
+
+            <div class="step-content">
+                <p>Este script orquesta todo el pipeline: entrena el modelo base, genera los lotes y ejecuta el monitoreo secuencialmente para cada uno. Al final, imprime una tabla resumen.</p>
+
+                <div class="card">
+                    <div class="card-title">run_all.py — Codigo completo</div>
+
+                    <div class="code-block">
+                        <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+                        <code><span class="comment"># run_all.py</span>
+<span class="keyword">import</span> os
+<span class="keyword">from</span> trainer <span class="keyword">import</span> train_model
+<span class="keyword">from</span> generate_batches <span class="keyword">import</span> generate_batches
+<span class="keyword">from</span> monitoring_pipeline <span class="keyword">import</span> run_monitoring
+
+
+<span class="keyword">def</span> <span class="function">main</span>():
+    <span class="function">print</span>(<span class="string">"#"</span> * <span class="number">60</span>)
+    <span class="function">print</span>(<span class="string">"  PIPELINE COMPLETO DE MONITOREO Y REENTRENAMIENTO"</span>)
+    <span class="function">print</span>(<span class="string">"#"</span> * <span class="number">60</span>)
+
+    <span class="comment"># Paso 1: Entrenar modelo base</span>
+    <span class="function">print</span>(<span class="string">"\n[FASE 1] Entrenamiento del modelo base..."</span>)
+    <span class="function">train_model</span>()
+
+    <span class="comment"># Paso 2: Generar lotes</span>
+    <span class="function">print</span>(<span class="string">"\n[FASE 2] Generacion de lotes de datos..."</span>)
+    <span class="function">generate_batches</span>()
+
+    <span class="comment"># Paso 3: Monitoreo batch por batch</span>
+    <span class="function">print</span>(<span class="string">"\n[FASE 3] Monitoreo secuencial de lotes..."</span>)
+    results = []
+    batch_dir = <span class="string">"data/batches"</span>
+    n_batches = <span class="number">6</span>
+
+    <span class="keyword">for</span> i <span class="keyword">in</span> <span class="function">range</span>(n_batches):
+        batch_path = os.path.<span class="function">join</span>(batch_dir, <span class="string">f"batch_{i}.csv"</span>)
+        result = <span class="function">run_monitoring</span>(batch_path, batch_id=i)
+        results.<span class="function">append</span>(result)
+
+    <span class="comment"># Tabla resumen</span>
+    <span class="function">print</span>(<span class="string">"\n"</span> + <span class="string">"="</span> * <span class="number">80</span>)
+    <span class="function">print</span>(<span class="string">"RESUMEN FINAL"</span>)
+    <span class="function">print</span>(<span class="string">"="</span> * <span class="number">80</span>)
+    <span class="function">print</span>(<span class="string">f"{'Batch':&lt;8} {'AUC':&gt;8} {'F1':&gt;8} {'Drift':&gt;8} {'Retrain':&gt;10} {'Net Rev':&gt;12}"</span>)
+    <span class="function">print</span>(<span class="string">"-"</span> * <span class="number">58</span>)
+
+    <span class="keyword">for</span> r <span class="keyword">in</span> results:
+        bid = r[<span class="string">"batch_id"</span>]
+        auc = r[<span class="string">"model_metrics"</span>][<span class="string">"auc_roc"</span>]
+        f1 = r[<span class="string">"model_metrics"</span>][<span class="string">"f1"</span>]
+        drift = <span class="string">"SI"</span> <span class="keyword">if</span> r[<span class="string">"drift_results"</span>][<span class="string">"drift_detected"</span>] <span class="keyword">else</span> <span class="string">"no"</span>
+        retrain = <span class="string">"SI"</span> <span class="keyword">if</span> r[<span class="string">"retrained"</span>] <span class="keyword">else</span> <span class="string">"no"</span>
+        net_rev = r[<span class="string">"business_metrics"</span>][<span class="string">"net_revenue"</span>]
+        <span class="function">print</span>(<span class="string">f"  {bid:&lt;6} {auc:&gt;8.4f} {f1:&gt;8.4f} {drift:&gt;8} {retrain:&gt;10} ${net_rev:&gt;10,.2f}"</span>)
+
+    <span class="function">print</span>(<span class="string">"\nPipeline completado exitosamente."</span>)
+
+
+<span class="keyword">if</span> __name__ == <span class="string">"__main__"</span>:
+    <span class="function">main</span>()</code>
+                    </div>
+                </div>
+
+                <div class="command-section">
+                    <div class="command-label">Ejecutar pipeline completo</div>
+                    <div class="code-block">
+                        <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+                        <code>python run_all.py</code>
+                    </div>
+                </div>
+
+                <div class="success-box">
+                    <strong>Salida esperada (resumen final):</strong>
+                    <div class="code-block">
+                        <code>================================================================================
+RESUMEN FINAL
+================================================================================
+Batch       AUC       F1    Drift    Retrain      Net Rev
+----------------------------------------------------------
+  0       0.9562   0.8120       no         no   $38,400.00
+  1       0.9548   0.8085       no         no   $37,200.00
+  2       0.9571   0.8143       no         no   $39,000.00
+  3       0.8923   0.7012    SI          SI     $22,100.00
+  4       0.7845   0.5634    SI          SI     $12,300.00
+  5       0.6821   0.4256    SI          SI     $-5,200.00
+
+Pipeline completado exitosamente.</code>
+                    </div>
+                </div>
+
+                <div class="info-box">
+                    <strong>Observaciones clave:</strong>
+                    <ul>
+                        <li>Los batches 0-2 son estables: AUC alto, sin drift, sin reentrenamiento</li>
+                        <li>Batch 3 muestra drift leve y dispara el primer reentrenamiento</li>
+                        <li>Batch 4-5 tienen drift progresivamente severo</li>
+                        <li>El revenue neto se vuelve negativo en el batch 5 (drift severo no corregido a tiempo)</li>
+                    </ul>
+                </div>
+
+                <!-- QUIZ -->
+                <div class="quiz-container">
+                    <div class="quiz-title">Quiz - Paso 8</div>
+                    <div class="quiz-question">
+                        <div class="quiz-question-text">1. ¿Que pasaria si no reentrenaramos cuando se detecta drift?</div>
+                        <ul class="quiz-options">
+                            <li class="quiz-option">
+                                <input type="radio" name="quiz8-1" value="a"> Nada, el modelo se adapta solo
+                            </li>
+                            <li class="quiz-option">
+                                <input type="radio" name="quiz8-1" value="b"> El rendimiento del modelo seguiria degradandose y las perdidas financieras aumentarian
+                            </li>
+                            <li class="quiz-option">
+                                <input type="radio" name="quiz8-1" value="c"> El modelo mejoraria con el tiempo
+                            </li>
+                            <li class="quiz-option">
+                                <input type="radio" name="quiz8-1" value="d"> Solo afectaria la velocidad de prediccion
+                            </li>
+                        </ul>
+                        <div class="quiz-feedback feedback-8-1"></div>
+                    </div>
+                    <button class="quiz-submit" onclick="checkQuiz(8)">Verificar Respuesta</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- =============================== PASO 9 =============================== -->
+        <div class="section" id="paso9">
+            <div class="section-header">
+                <h2 class="step-title">
+                    <input type="checkbox" class="step-checkbox" data-section="paso9">
+                    Paso 9: Visualizar Evolucion
+                </h2>
+            </div>
+
+            <div class="step-content">
+                <p>Creamos un dashboard visual con matplotlib que muestra la evolucion del modelo a traves de los lotes. Esto permite ver de un vistazo como el drift afecta el rendimiento y como el reentrenamiento lo corrige.</p>
+
+                <div class="card">
+                    <div class="card-title">visualize.py — Codigo completo</div>
+
+                    <div class="code-block">
+                        <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+                        <code><span class="comment"># visualize.py</span>
+<span class="keyword">import</span> pandas <span class="keyword">as</span> pd
+<span class="keyword">import</span> numpy <span class="keyword">as</span> np
+<span class="keyword">import</span> matplotlib.pyplot <span class="keyword">as</span> plt
+<span class="keyword">import</span> os
+
+
+<span class="keyword">def</span> <span class="function">visualize_evolution</span>(log_path=<span class="string">"logs/monitoring_log.csv"</span>):
+    <span class="string">"""Genera graficas de la evolucion del pipeline."""</span>
+    <span class="keyword">if</span> <span class="keyword">not</span> os.path.<span class="function">exists</span>(log_path):
+        <span class="function">print</span>(<span class="string">f"Error: No se encontro {log_path}"</span>)
+        <span class="function">print</span>(<span class="string">"Ejecuta run_all.py primero."</span>)
+        <span class="keyword">return</span>
+
+    log = pd.<span class="function">read_csv</span>(log_path)
+
+    fig, axes = plt.<span class="function">subplots</span>(<span class="number">2</span>, <span class="number">2</span>, figsize=(<span class="number">14</span>, <span class="number">10</span>))
+    fig.<span class="function">suptitle</span>(<span class="string">"Evolucion del Pipeline de Monitoreo"</span>, fontsize=<span class="number">16</span>, fontweight=<span class="string">"bold"</span>)
+
+    batches = log[<span class="string">"batch_id"</span>].values
+    retrain_mask = log[<span class="string">"retrained"</span>].values
+
+    <span class="comment"># 1. AUC-ROC por batch</span>
+    ax1 = axes[<span class="number">0</span>, <span class="number">0</span>]
+    ax1.<span class="function">plot</span>(batches, log[<span class="string">"auc_roc"</span>], <span class="string">"o-"</span>, color=<span class="string">"#00D4AA"</span>, linewidth=<span class="number">2</span>, markersize=<span class="number">8</span>, label=<span class="string">"AUC-ROC"</span>)
+    ax1.<span class="function">axhline</span>(y=<span class="number">0.70</span>, color=<span class="string">"#F96167"</span>, linestyle=<span class="string">"--"</span>, linewidth=<span class="number">1</span>, label=<span class="string">"Umbral (0.70)"</span>)
+
+    <span class="comment"># Marcar reentrenamientos</span>
+    retrain_batches = batches[retrain_mask == <span class="keyword">True</span>]
+    retrain_auc = log[<span class="string">"auc_roc"</span>].values[retrain_mask == <span class="keyword">True</span>]
+    ax1.<span class="function">scatter</span>(retrain_batches, retrain_auc, color=<span class="string">"#F96167"</span>, s=<span class="number">100</span>, zorder=<span class="number">5</span>,
+               marker=<span class="string">"v"</span>, label=<span class="string">"Reentrenamiento"</span>)
+
+    ax1.<span class="function">set_title</span>(<span class="string">"AUC-ROC por Batch"</span>)
+    ax1.<span class="function">set_xlabel</span>(<span class="string">"Batch"</span>)
+    ax1.<span class="function">set_ylabel</span>(<span class="string">"AUC-ROC"</span>)
+    ax1.<span class="function">legend</span>()
+    ax1.<span class="function">set_ylim</span>(<span class="number">0.5</span>, <span class="number">1.0</span>)
+    ax1.<span class="function">grid</span>(<span class="keyword">True</span>, alpha=<span class="number">0.3</span>)
+
+    <span class="comment"># 2. Features con drift por batch (usando n_drifted_features)</span>
+    ax2 = axes[<span class="number">0</span>, <span class="number">1</span>]
+    colors_bar = [<span class="string">"#F96167"</span> <span class="keyword">if</span> d > <span class="number">0</span> <span class="keyword">else</span> <span class="string">"#00D4AA"</span> <span class="keyword">for</span> d <span class="keyword">in</span> log[<span class="string">"n_drifted_features"</span>]]
+    ax2.<span class="function">bar</span>(batches, log[<span class="string">"n_drifted_features"</span>], color=colors_bar, alpha=<span class="number">0.8</span>)
+    ax2.<span class="function">set_title</span>(<span class="string">"Features con Drift por Batch"</span>)
+    ax2.<span class="function">set_xlabel</span>(<span class="string">"Batch"</span>)
+    ax2.<span class="function">set_ylabel</span>(<span class="string">"Numero de Features"</span>)
+    ax2.<span class="function">grid</span>(<span class="keyword">True</span>, alpha=<span class="number">0.3</span>)
+
+    <span class="comment"># 3. Default rate por batch</span>
+    ax3 = axes[<span class="number">1</span>, <span class="number">0</span>]
+    colors_default = [<span class="string">"#F96167"</span> <span class="keyword">if</span> d > <span class="number">0.25</span> <span class="keyword">else</span> <span class="string">"#FF9500"</span> <span class="keyword">if</span> d > <span class="number">0.20</span> <span class="keyword">else</span> <span class="string">"#00D4AA"</span>
+                      <span class="keyword">for</span> d <span class="keyword">in</span> log[<span class="string">"default_rate"</span>]]
+    ax3.<span class="function">bar</span>(batches, log[<span class="string">"default_rate"</span>], color=colors_default, alpha=<span class="number">0.8</span>)
+    ax3.<span class="function">set_title</span>(<span class="string">"Default Rate por Batch"</span>)
+    ax3.<span class="function">set_xlabel</span>(<span class="string">"Batch"</span>)
+    ax3.<span class="function">set_ylabel</span>(<span class="string">"Default Rate"</span>)
+    ax3.<span class="function">grid</span>(<span class="keyword">True</span>, alpha=<span class="number">0.3</span>)
+
+    <span class="comment"># 4. Revenue neto por batch</span>
+    ax4 = axes[<span class="number">1</span>, <span class="number">1</span>]
+    colors_rev = [<span class="string">"#34C759"</span> <span class="keyword">if</span> r > <span class="number">0</span> <span class="keyword">else</span> <span class="string">"#F96167"</span> <span class="keyword">for</span> r <span class="keyword">in</span> log[<span class="string">"net_revenue"</span>]]
+    ax4.<span class="function">bar</span>(batches, log[<span class="string">"net_revenue"</span>], color=colors_rev, alpha=<span class="number">0.8</span>)
+    ax4.<span class="function">axhline</span>(y=<span class="number">0</span>, color=<span class="string">"white"</span>, linestyle=<span class="string">"-"</span>, linewidth=<span class="number">0.5</span>)
+    ax4.<span class="function">set_title</span>(<span class="string">"Revenue Neto por Batch"</span>)
+    ax4.<span class="function">set_xlabel</span>(<span class="string">"Batch"</span>)
+    ax4.<span class="function">set_ylabel</span>(<span class="string">"Revenue ($)"</span>)
+    ax4.<span class="function">grid</span>(<span class="keyword">True</span>, alpha=<span class="number">0.3</span>)
+
+    plt.<span class="function">tight_layout</span>()
+    plt.<span class="function">savefig</span>(<span class="string">"logs/monitoring_dashboard.png"</span>, dpi=<span class="number">150</span>, bbox_inches=<span class="string">"tight"</span>,
+              facecolor=<span class="string">"#0a0e17"</span>, edgecolor=<span class="string">"none"</span>)
+    <span class="function">print</span>(<span class="string">"Dashboard guardado en: logs/monitoring_dashboard.png"</span>)
+    plt.<span class="function">show</span>()
+
+
+<span class="keyword">if</span> __name__ == <span class="string">"__main__"</span>:
+    <span class="function">visualize_evolution</span>()</code>
+                    </div>
+                </div>
+
+                <div class="command-section">
+                    <div class="command-label">Ejecutar</div>
+                    <div class="code-block">
+                        <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+                        <code>python visualize.py</code>
+                    </div>
+                </div>
+
+                <div class="success-box">
+                    <strong>Resultado:</strong> Se abrira una ventana de matplotlib con 4 subplots mostrando la evolucion del modelo. Tambien se guarda como imagen en <code style="font-family: 'JetBrains Mono', monospace;">logs/monitoring_dashboard.png</code>.
+                </div>
+
+                <div class="info-box">
+                    <strong>Los 4 graficos del dashboard:</strong>
+                    <ul>
+                        <li><strong>AUC-ROC por Batch:</strong> Linea de tendencia con umbral y marcadores de reentrenamiento</li>
+                        <li><strong>Features con Drift:</strong> Barras mostrando cuantas features tienen drift en cada lote</li>
+                        <li><strong>Default Rate:</strong> Tasa de default real (verde/amarillo/rojo segun severidad)</li>
+                        <li><strong>Revenue Neto:</strong> Impacto financiero (verde=positivo, rojo=negativo)</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- =============================== PASO 10 =============================== -->
+        <div class="section" id="paso10">
+            <div class="section-header">
+                <h2 class="step-title">
+                    <input type="checkbox" class="step-checkbox" data-section="paso10">
+                    Paso 10: Resumen y Proximos Pasos
+                </h2>
+            </div>
+
+            <div class="step-content">
+                <div class="card">
+                    <div class="card-title">¿Que construimos?</div>
+                    <p>En este taller construimos un pipeline completo de monitoreo de modelos de ML que incluye:</p>
+                    <ul>
+                        <li><strong>Entrenamiento automatizado</strong> de un modelo de clasificacion de riesgo crediticio</li>
+                        <li><strong>Generacion de lotes simulados</strong> con drift progresivo para testing</li>
+                        <li><strong>Deteccion de drift</strong> usando dos metodos complementarios (PSI + KS test)</li>
+                        <li><strong>Calculo de metricas</strong> tecnicas y de negocio para decision informada</li>
+                        <li><strong>Reentrenamiento automatico</strong> cuando se detecta degradacion</li>
+                        <li><strong>Logging</strong> de todo el proceso en CSV para auditoria</li>
+                        <li><strong>Visualizacion</strong> de la evolucion del modelo a traves del tiempo</li>
+                    </ul>
+                </div>
+
+                <div class="card">
+                    <div class="card-title">Mejoras sugeridas para produccion</div>
+                    <table class="comparison-table">
+                        <tr><th>Area</th><th>Actual (Taller)</th><th>Produccion</th></tr>
+                        <tr><td>Tracking de experimentos</td><td>CSV simple</td><td>MLflow con UI y comparacion de runs</td></tr>
+                        <tr><td>Alertas</td><td>Print en consola</td><td>Email, Slack, PagerDuty</td></tr>
+                        <tr><td>Programacion</td><td>Ejecucion manual</td><td>Cron jobs, Airflow, Prefect</td></tr>
+                        <tr><td>Estrategia de deploy</td><td>Sobreescribir modelo</td><td>Champion/Challenger con A/B testing</td></tr>
+                        <tr><td>Almacenamiento</td><td>Archivos locales</td><td>S3/Azure Blob + registro de modelos</td></tr>
+                        <tr><td>Versionamiento</td><td>Ninguno</td><td>DVC + Git para datos y modelos</td></tr>
+                    </table>
+                </div>
+
+                <div class="success-box">
+                    <strong>Felicitaciones:</strong> Has completado el pipeline de monitoreo y reentrenamiento automatico. Este patron es la base de la observabilidad en MLOps y se aplica directamente en entornos de produccion con herramientas como Evidently, Whylabs, o servicios nativos de nube.
+                </div>
+
+                <!-- QUIZ FINAL -->
+                <div class="quiz-container">
+                    <div class="quiz-title">Quiz Final - Comprension General</div>
+
+                    <div class="quiz-question">
+                        <div class="quiz-question-text">1. ¿Cual es la diferencia fundamental entre data drift y concept drift?</div>
+                        <ul class="quiz-options">
+                            <li class="quiz-option">
+                                <input type="radio" name="quiz10-1" value="a"> Data drift es mas grave que concept drift
+                            </li>
+                            <li class="quiz-option">
+                                <input type="radio" name="quiz10-1" value="b"> Data drift cambia la distribucion de inputs, concept drift cambia la relacion entre inputs y target
+                            </li>
+                            <li class="quiz-option">
+                                <input type="radio" name="quiz10-1" value="c"> Son exactamente lo mismo
+                            </li>
+                            <li class="quiz-option">
+                                <input type="radio" name="quiz10-1" value="d"> Data drift solo afecta features categoricas
+                            </li>
+                        </ul>
+                        <div class="quiz-feedback feedback-10-1"></div>
+                    </div>
+
+                    <div class="quiz-question">
+                        <div class="quiz-question-text">2. ¿Que ventaja tiene usar PSI y KS test juntos en lugar de uno solo?</div>
+                        <ul class="quiz-options">
+                            <li class="quiz-option">
+                                <input type="radio" name="quiz10-2" value="a"> Es mas rapido computacionalmente
+                            </li>
+                            <li class="quiz-option">
+                                <input type="radio" name="quiz10-2" value="b"> PSI captura cambios globales en distribuciones mientras KS detecta diferencias locales puntuales, complementandose para una deteccion mas robusta
+                            </li>
+                            <li class="quiz-option">
+                                <input type="radio" name="quiz10-2" value="c"> Porque sklearn los combina internamente
+                            </li>
+                            <li class="quiz-option">
+                                <input type="radio" name="quiz10-2" value="d"> No hay ventaja, es redundante
+                            </li>
+                        </ul>
+                        <div class="quiz-feedback feedback-10-2"></div>
+                    </div>
+
+                    <div class="quiz-question">
+                        <div class="quiz-question-text">3. En un entorno de produccion, ¿que patron deberia reemplazar la sobreescritura directa del modelo?</div>
+                        <ul class="quiz-options">
+                            <li class="quiz-option">
+                                <input type="radio" name="quiz10-3" value="a"> Eliminar el modelo viejo sin reemplazo
+                            </li>
+                            <li class="quiz-option">
+                                <input type="radio" name="quiz10-3" value="b"> Champion/Challenger con A/B testing para validar el nuevo modelo antes de promoverlo
+                            </li>
+                            <li class="quiz-option">
+                                <input type="radio" name="quiz10-3" value="c"> Entrenar multiples modelos y elegir al azar
+                            </li>
+                            <li class="quiz-option">
+                                <input type="radio" name="quiz10-3" value="d"> Nunca actualizar el modelo
+                            </li>
+                        </ul>
+                        <div class="quiz-feedback feedback-10-3"></div>
+                    </div>
+
+                    <button class="quiz-submit" onclick="checkQuiz(10)">Verificar Respuestas</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- FOOTER -->
+        <div class="footer">
+            Pipeline Batch de Monitoreo y Reentrenamiento Automatico — VS Code Local | Curso MLOps
+        </div>
+    </div>
+
+    <script>
+        const quizAnswers = {
+            2: { 1: 'b' },
+            3: { 1: 'b' },
+            5: { 1: 'b' },
+            6: { 1: 'b' },
+            7: { 1: 'a' },
+            8: { 1: 'b' },
+            10: { 1: 'b', 2: 'b', 3: 'b' }
+        };
+
+        // Navigation
+        document.querySelectorAll('.nav-item').forEach(item => {
+            item.addEventListener('click', function() {
+                const sectionId = this.getAttribute('data-section');
+                showSection(sectionId);
+                this.parentElement.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
+                this.classList.add('active');
+            });
+        });
+
+        function showSection(sectionId) {
+            document.querySelectorAll('.section').forEach(section => {
+                section.classList.remove('active');
+            });
+            document.getElementById(sectionId).classList.add('active');
+            window.scrollTo(0, 0);
+            updateProgress();
+        }
+
+        // Copy to clipboard
+        function copyCode(button) {
+            const code = button.parentElement.querySelector('code').textContent;
+            navigator.clipboard.writeText(code).then(() => {
+                button.classList.add('copied');
+                button.textContent = '✓ Copiado';
+                setTimeout(() => {
+                    button.classList.remove('copied');
+                    button.textContent = 'Copiar';
+                }, 2000);
+            });
+        }
+
+        // Progress tracking
+        function updateProgress() {
+            const checkboxes = document.querySelectorAll('.step-checkbox');
+            const checkedCount = document.querySelectorAll('.step-checkbox:checked').length;
+            const total = checkboxes.length;
+            const percentage = Math.round((checkedCount / total) * 100);
+
+            document.getElementById('progressFill').style.width = percentage + '%';
+            document.getElementById('completedCount').textContent = checkedCount;
+            document.getElementById('statsCompleted').textContent = checkedCount;
+            document.getElementById('statsRemaining').textContent = total - checkedCount;
+            document.getElementById('statsPercent').textContent = percentage + '%';
+
+            // Save progress to localStorage
+            localStorage.setItem('monitoring-workshop-progress', JSON.stringify({
+                checkedBoxes: Array.from(checkboxes).map((cb, i) => cb.checked)
+            }));
+        }
+
+        // Load saved progress
+        function loadProgress() {
+            const saved = localStorage.getItem('monitoring-workshop-progress');
+            if (saved) {
+                const data = JSON.parse(saved);
+                document.querySelectorAll('.step-checkbox').forEach((cb, i) => {
+                    cb.checked = data.checkedBoxes[i] || false;
+                });
+            }
+            updateProgress();
+        }
+
+        // Checkbox listeners
+        document.querySelectorAll('.step-checkbox').forEach(checkbox => {
+            checkbox.addEventListener('change', updateProgress);
+        });
+
+        // Quiz system
+        function checkQuiz(stepNumber) {
+            const answers = quizAnswers[stepNumber];
+            let allCorrect = true;
+
+            for (const [questionNum, correctAnswer] of Object.entries(answers)) {
+                const selectedAnswer = document.querySelector(`input[name="quiz${stepNumber}-${questionNum}"]:checked`);
+                const feedbackElement = document.querySelector(`.feedback-${stepNumber}-${questionNum}`);
+
+                // Reset classes
+                feedbackElement.classList.remove('show', 'correct', 'incorrect');
+
+                if (!selectedAnswer) {
+                    feedbackElement.textContent = 'Por favor, selecciona una respuesta.';
+                    feedbackElement.classList.add('show', 'incorrect');
+                    allCorrect = false;
+                } else if (selectedAnswer.value === correctAnswer) {
+                    feedbackElement.textContent = '¡Correcto! Excelente comprension.';
+                    feedbackElement.classList.add('show', 'correct');
+                } else {
+                    feedbackElement.textContent = 'Incorrecto. Revisa el contenido y vuelve a intentar.';
+                    feedbackElement.classList.add('show', 'incorrect');
+                    allCorrect = false;
+                }
+            }
+
+            if (allCorrect) {
+                const checkbox = document.querySelector(`input[data-section="paso${stepNumber}"]`);
+                if (checkbox && !checkbox.checked) {
+                    checkbox.checked = true;
+                    updateProgress();
+                }
+            }
+        }
+
+        // Initialize
+        window.addEventListener('DOMContentLoaded', loadProgress);
+    </script>
+</body>
+</html>

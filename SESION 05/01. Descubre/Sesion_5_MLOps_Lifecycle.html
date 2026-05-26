@@ -1,0 +1,1094 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sesion 5: Monitoreo y Recalibracion Automatica de Modelos ML</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/4.6.1/reveal.min.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/4.6.1/theme/black.min.css" id="theme">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/monokai.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+:root {
+  --primary: #00D4AA; --primary-dark: #00A88A; --secondary: #1C7293;
+  --accent: #F96167; --bg-dark: #0a0e17; --bg-card: #131a2b;
+  --text-light: #e2e8f0; --text-muted: #8892a4;
+  --gradient-1: linear-gradient(135deg, #00D4AA 0%, #1C7293 100%);
+  --gradient-2: linear-gradient(135deg, #F96167 0%, #F9E795 100%);
+}
+*, *::before, *::after { box-sizing: border-box; }
+.reveal .slides section { overflow: hidden; }
+.reveal { font-family: 'Inter', sans-serif; color: var(--text-light); }
+.reveal h1, .reveal h2, .reveal h3 { font-family: 'Inter', sans-serif; font-weight: 800; text-transform: none; letter-spacing: -0.02em; }
+.reveal h1 { font-size: 1.5em; }
+.reveal h2 { font-size: 1.15em; margin-bottom: 0.25em; }
+.reveal h3 { font-size: 0.8em; color: var(--primary); }
+.reveal code, .reveal pre code { font-family: 'JetBrains Mono', monospace; }
+.reveal pre { box-shadow: 0 4px 16px rgba(0,0,0,0.3); border-radius: 8px; font-size: 0.4em; }
+.reveal .slides { text-align: left; }
+.reveal .slides section { padding: 18px 28px; }
+
+/* Title slide */
+.title-slide { text-align: center !important; }
+.title-slide h1 { background: var(--gradient-1); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; font-size: 1.9em !important; margin-bottom: 0.1em; }
+.title-slide .subtitle { font-size: 0.8em; color: var(--text-muted); font-weight: 300; }
+.title-slide .session-badge { display: inline-block; background: var(--gradient-1); color: #0a0e17; padding: 5px 16px; border-radius: 50px; font-weight: 700; font-size: 0.6em; margin-bottom: 10px; }
+.title-slide .docente { color: var(--text-muted); font-size: 0.55em; margin-top: 16px; }
+
+/* Section title */
+.section-title { text-align: center !important; }
+.section-title h2 { background: var(--gradient-1); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; font-size: 1.5em !important; }
+.section-title .section-number { font-size: 3.5em; font-weight: 800; color: rgba(0,212,170,0.10); position: absolute; top: 10%; right: 10%; }
+
+/* Cards */
+.card-grid { display: grid; gap: 10px; margin-top: 10px; }
+.card-grid.cols-2 { grid-template-columns: 1fr 1fr; }
+.card-grid.cols-3 { grid-template-columns: 1fr 1fr 1fr; }
+.card-grid.cols-4 { grid-template-columns: 1fr 1fr 1fr 1fr; }
+.card { background: var(--bg-card); border-radius: 10px; padding: 12px 14px; border: 1px solid rgba(255,255,255,0.06); transition: transform 0.3s, border-color 0.3s; }
+.card:hover { transform: translateY(-2px); border-color: var(--primary); }
+.card h4 { color: var(--primary); margin: 0 0 4px 0; font-size: 0.6em; font-weight: 700; }
+.card p, .card li { font-size: 0.42em; color: var(--text-muted); line-height: 1.45; margin: 0; }
+.card ul { padding-left: 12px; margin: 3px 0 0 0; }
+.card .icon { font-size: 1.1em; margin-bottom: 4px; display: block; }
+
+/* Stat callouts */
+.stat-row { display: flex; gap: 16px; justify-content: center; margin: 12px 0; }
+.stat { text-align: center; }
+.stat .number { font-size: 1.8em; font-weight: 800; background: var(--gradient-1); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+.stat .label { font-size: 0.5em; color: var(--text-muted); margin-top: 2px; }
+
+/* Flow/Pipeline */
+.flow { display: flex; align-items: center; justify-content: center; gap: 3px; margin: 10px 0; flex-wrap: wrap; }
+.flow-step { background: var(--bg-card); padding: 6px 8px; border-radius: 6px; font-size: 0.42em; font-weight: 600; border: 1px solid rgba(0,212,170,0.3); white-space: nowrap; }
+.flow-arrow { color: var(--primary); font-size: 0.7em; }
+
+/* Key points */
+.key-point { display: flex; gap: 8px; margin: 6px 0; align-items: flex-start; }
+.key-point .bullet { flex-shrink: 0; width: 20px; height: 20px; background: var(--gradient-1); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.45em; color: #0a0e17; }
+.key-point .text { font-size: 0.48em; color: var(--text-muted); line-height: 1.45; }
+.key-point .text strong { color: var(--text-light); }
+
+/* Comparison table */
+.comparison { width: 100%; border-collapse: separate; border-spacing: 0; margin: 10px 0; font-size: 0.42em; }
+.comparison th { background: var(--primary); color: #0a0e17; padding: 6px 10px; font-weight: 700; text-align: left; }
+.comparison th:first-child { border-radius: 6px 0 0 0; }
+.comparison th:last-child { border-radius: 0 6px 0 0; }
+.comparison td { padding: 5px 10px; background: var(--bg-card); border-bottom: 1px solid rgba(255,255,255,0.04); color: var(--text-muted); }
+.comparison tr:last-child td:first-child { border-radius: 0 0 0 6px; }
+.comparison tr:last-child td:last-child { border-radius: 0 0 6px 0; }
+
+/* Quiz styles */
+.quiz-container { background: var(--bg-card); border-radius: 10px; padding: 14px 16px; border: 2px solid rgba(249,97,103,0.3); margin-top: 8px; }
+.quiz-container h3 { color: var(--accent) !important; margin-bottom: 6px; font-size: 0.65em !important; }
+.quiz-question { font-size: 0.5em; color: var(--text-light); margin-bottom: 8px; font-weight: 600; }
+.quiz-options { list-style: none; padding: 0; margin: 0; }
+.quiz-options li { background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); border-radius: 6px; padding: 6px 10px; margin: 4px 0; font-size: 0.43em; color: var(--text-muted); cursor: pointer; transition: all 0.3s; }
+.quiz-options li:hover { border-color: var(--primary); color: var(--text-light); }
+.quiz-options li.correct { background: rgba(0,212,170,0.15); border-color: var(--primary); color: var(--primary); }
+.quiz-options li.incorrect { background: rgba(249,97,103,0.15); border-color: var(--accent); color: var(--accent); }
+.quiz-feedback { margin-top: 6px; padding: 6px 10px; border-radius: 6px; font-size: 0.4em; display: none; line-height: 1.4; }
+.quiz-feedback.show { display: block; }
+.quiz-feedback.correct { background: rgba(0,212,170,0.1); color: var(--primary); }
+.quiz-feedback.incorrect { background: rgba(249,97,103,0.1); color: var(--accent); }
+
+/* Agenda */
+.agenda-item { display: flex; align-items: center; gap: 8px; margin: 6px 0; }
+.agenda-num { width: 26px; height: 26px; background: var(--gradient-1); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 0.55em; color: #0a0e17; flex-shrink: 0; }
+.agenda-text { font-size: 0.5em; color: var(--text-light); }
+
+/* Tag/badge */
+.tag { display: inline-block; padding: 2px 8px; border-radius: 20px; font-size: 0.38em; font-weight: 600; margin: 2px; }
+.tag-green { background: rgba(0,212,170,0.15); color: var(--primary); }
+.tag-red { background: rgba(249,97,103,0.15); color: var(--accent); }
+.tag-blue { background: rgba(28,114,147,0.25); color: #5bb8d4; }
+.tag-yellow { background: rgba(249,231,149,0.2); color: #F9E795; }
+
+/* Slide backgrounds */
+.reveal .slides section[data-background-color="#0a0e17"] { background: var(--bg-dark); }
+
+/* Two column layout */
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+
+/* Highlight box */
+.highlight-box { background: rgba(0,212,170,0.08); border-left: 3px solid var(--primary); padding: 8px 12px; border-radius: 0 8px 8px 0; margin: 8px 0; font-size: 0.48em; color: var(--text-light); line-height: 1.45; word-wrap: break-word; }
+
+/* Footer */
+.slide-footer { position: absolute; bottom: 16px; left: 28px; right: 28px; display: flex; justify-content: space-between; font-size: 0.38em; color: var(--text-muted); }
+
+/* Alert levels */
+.alert-levels { display: flex; gap: 10px; margin: 10px 0; justify-content: center; }
+.alert-level { padding: 8px 14px; border-radius: 8px; text-align: center; font-size: 0.42em; font-weight: 600; flex: 1; }
+.alert-green { background: rgba(0,212,170,0.15); border: 1px solid var(--primary); color: var(--primary); }
+.alert-yellow { background: rgba(249,231,149,0.15); border: 1px solid #F9E795; color: #F9E795; }
+.alert-red { background: rgba(249,97,103,0.15); border: 1px solid var(--accent); color: var(--accent); }
+</style>
+</head>
+<body>
+  <div class="reveal">
+    <div class="slides">
+
+      <!-- ==================== TITLE SLIDE ==================== -->
+      <section class="title-slide" data-background-color="#0a0e17">
+        <div class="session-badge">SESION 5</div>
+        <h1>Monitoreo y Recalibracion<br/>Automatica de Modelos</h1>
+        <p class="subtitle">Seguimiento de Metricas | Data Drift | Concept Drift | Auto-Retraining</p>
+        <p class="docente">Docente: Omar Munoz | MLOps Immersion & ML Engineering Fundamentals</p>
+      </section>
+
+      <!-- ==================== AGENDA ==================== -->
+      <section data-background-color="#0a0e17">
+        <h2>Agenda del Dia</h2>
+        <div style="margin-top: 10px;">
+          <div class="agenda-item">
+            <div class="agenda-num">1</div>
+            <div class="agenda-text">Por que monitorear modelos en produccion?</div>
+          </div>
+          <div class="agenda-item">
+            <div class="agenda-num">2</div>
+            <div class="agenda-text">Metricas del Modelo (Performance Metrics)</div>
+          </div>
+          <div class="agenda-item">
+            <div class="agenda-num">3</div>
+            <div class="agenda-text">Metricas de Negocio</div>
+          </div>
+          <div class="agenda-item">
+            <div class="agenda-num">4</div>
+            <div class="agenda-text">Data Drift — PSI (Population Stability Index)</div>
+          </div>
+          <div class="agenda-item">
+            <div class="agenda-num">5</div>
+            <div class="agenda-text">Data Drift — KS Test & Concept Drift</div>
+          </div>
+          <div class="agenda-item">
+            <div class="agenda-num">6</div>
+            <div class="agenda-text">Estrategia de Reentrenamiento Automatico</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== SECTION 1: POR QUE MONITOREAR ==================== -->
+      <section class="section-title" data-background-color="#0a0e17">
+        <h2>Por que Monitorear<br/>Modelos en Produccion?</h2>
+        <span class="section-number">1</span>
+      </section>
+
+      <!-- Stat: 91% -->
+      <section data-background-color="#0a0e17">
+        <h3>La Realidad de los Modelos en Produccion</h3>
+        <div class="stat-row">
+          <div class="stat">
+            <div class="number">91%</div>
+            <div class="label">de modelos ML degradan su rendimiento<br/>en los primeros 12 meses</div>
+          </div>
+        </div>
+        <div class="highlight-box">
+          <strong>El modelo perfecto en desarrollo NO garantiza exito en produccion.</strong> Los datos cambian, el negocio evoluciona, y el mundo real no es estatico.
+        </div>
+        <div class="slide-footer">
+          <span>Sesion 5 — Monitoreo y Recalibracion</span>
+          <span>MLOps Immersion</span>
+        </div>
+      </section>
+
+      <!-- Razones de degradacion -->
+      <section data-background-color="#0a0e17">
+        <h3>Razones por las que un Modelo Degrada</h3>
+        <div class="card-grid cols-2">
+          <div class="card">
+            <span class="icon">📊</span>
+            <h4>Cambios en los Datos</h4>
+            <p>La distribucion de las features cambia respecto al training set (data drift)</p>
+          </div>
+          <div class="card">
+            <span class="icon">🏢</span>
+            <h4>Cambios en el Negocio</h4>
+            <p>Nuevas politicas, productos o segmentos de clientes que el modelo no conoce</p>
+          </div>
+          <div class="card">
+            <span class="icon">📅</span>
+            <h4>Cambios Estacionales</h4>
+            <p>Patrones temporales como Navidad, fin de mes, crisis economicas</p>
+          </div>
+          <div class="card">
+            <span class="icon">🐛</span>
+            <h4>Bugs Silenciosos</h4>
+            <p>Errores en pipelines de datos que corrompen features sin generar errores visibles</p>
+          </div>
+        </div>
+        <div class="slide-footer">
+          <span>Sesion 5 — Monitoreo y Recalibracion</span>
+          <span>MLOps Immersion</span>
+        </div>
+      </section>
+
+      <!-- Pipeline de monitoreo -->
+      <section data-background-color="#0a0e17">
+        <h3>Pipeline de Monitoreo</h3>
+        <div class="flow">
+          <div class="flow-step">📦 Prediccion<br/>Batch</div>
+          <div class="flow-arrow">→</div>
+          <div class="flow-step">📈 Calcular<br/>Metricas</div>
+          <div class="flow-arrow">→</div>
+          <div class="flow-step">🔔 Evaluar<br/>Alertas</div>
+          <div class="flow-arrow">→</div>
+          <div class="flow-step">🧠 Decision<br/>Engine</div>
+          <div class="flow-arrow">→</div>
+          <div class="flow-step">🔄 Reentrenar<br/>o Mantener</div>
+        </div>
+        <div class="key-point">
+          <div class="bullet">1</div>
+          <div class="text"><strong>Metricas del modelo:</strong> Accuracy, AUC, F1 — miden calidad de predicciones</div>
+        </div>
+        <div class="key-point">
+          <div class="bullet">2</div>
+          <div class="text"><strong>Metricas de negocio:</strong> Default rate, tasa de aprobacion — impacto real</div>
+        </div>
+        <div class="key-point">
+          <div class="bullet">3</div>
+          <div class="text"><strong>Metricas de drift:</strong> PSI, KS test — detectan cambios en los datos</div>
+        </div>
+        <div class="slide-footer">
+          <span>Sesion 5 — Monitoreo y Recalibracion</span>
+          <span>MLOps Immersion</span>
+        </div>
+      </section>
+
+      <!-- Quiz 1 -->
+      <section data-background-color="#0a0e17">
+        <div class="quiz-container">
+          <h3>Quiz — Seccion 1</h3>
+          <p class="quiz-question">Cual es la principal razon por la que un modelo degrada su rendimiento en produccion?</p>
+          <ul class="quiz-options">
+            <li onclick="checkAnswer(this, false)">a) El modelo fue entrenado con muy pocos datos</li>
+            <li onclick="checkAnswer(this, false)">b) Se uso un algoritmo incorrecto</li>
+            <li onclick="checkAnswer(this, true)">c) Los datos en produccion cambian respecto al training set</li>
+            <li onclick="checkAnswer(this, false)">d) El servidor no tiene suficiente memoria RAM</li>
+          </ul>
+          <div class="quiz-feedback correct">Correcto! La razon principal es que los datos del mundo real cambian continuamente (data drift, concept drift, estacionalidad), haciendo que el modelo pierda relevancia.</div>
+          <div class="quiz-feedback incorrect">Incorrecto. Aunque esos factores importan, la causa principal de degradacion es que los datos de produccion divergen del training set con el tiempo.</div>
+        </div>
+      </section>
+
+      <!-- ==================== SECTION 2: METRICAS DEL MODELO ==================== -->
+      <section class="section-title" data-background-color="#0a0e17">
+        <h2>Metricas del Modelo<br/>(Performance Metrics)</h2>
+        <span class="section-number">2</span>
+      </section>
+
+      <!-- Metricas principales -->
+      <section data-background-color="#0a0e17">
+        <h3>Metricas Clave de Clasificacion</h3>
+        <table class="comparison">
+          <thead>
+            <tr>
+              <th>Metrica</th>
+              <th>Que Mide</th>
+              <th>Cuando es Clave</th>
+              <th>Formula</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Accuracy</strong></td>
+              <td>% total correctos</td>
+              <td>Clases balanceadas</td>
+              <td>(TP+TN) / Total</td>
+            </tr>
+            <tr>
+              <td><strong>Precision</strong></td>
+              <td>% positivos correctos</td>
+              <td>Costo alto de FP</td>
+              <td>TP / (TP+FP)</td>
+            </tr>
+            <tr>
+              <td><strong>Recall</strong></td>
+              <td>% positivos detectados</td>
+              <td>Costo alto de FN</td>
+              <td>TP / (TP+FN)</td>
+            </tr>
+            <tr>
+              <td><strong>F1-Score</strong></td>
+              <td>Balance Prec/Recall</td>
+              <td>Clases desbalanceadas</td>
+              <td>2*(P*R)/(P+R)</td>
+            </tr>
+            <tr>
+              <td><strong>ROC-AUC</strong></td>
+              <td>Poder discriminativo</td>
+              <td>Comparar modelos</td>
+              <td>Area bajo curva ROC</td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="slide-footer">
+          <span>Sesion 5 — Monitoreo y Recalibracion</span>
+          <span>MLOps Immersion</span>
+        </div>
+      </section>
+
+      <!-- Ejemplo credit risk -->
+      <section data-background-color="#0a0e17">
+        <h3>Ejemplo: Credit Risk Scoring</h3>
+        <div class="two-col">
+          <div>
+            <div class="card">
+              <h4>Precision Alta</h4>
+              <p><strong>Significado:</strong> Cuando aprobamos un credito, casi siempre es seguro</p>
+              <ul>
+                <li>Menos falsos positivos</li>
+                <li>Conservador: rechaza mas, pero los aprobados son confiables</li>
+                <li>Ideal si el costo de un default es muy alto</li>
+              </ul>
+            </div>
+          </div>
+          <div>
+            <div class="card">
+              <h4>Recall Alto</h4>
+              <p><strong>Significado:</strong> Detectamos la mayoria de los posibles defaults</p>
+              <ul>
+                <li>Menos falsos negativos</li>
+                <li>Agresivo: aprueba mas, pero captura defaults</li>
+                <li>Ideal si quieres maximizar deteccion de riesgo</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+        <div class="highlight-box">
+          <strong>Trade-off clave:</strong> Precision y Recall son inversamente proporcionales. El umbral de decision del modelo controla este balance.
+        </div>
+        <div class="slide-footer">
+          <span>Sesion 5 — Monitoreo y Recalibracion</span>
+          <span>MLOps Immersion</span>
+        </div>
+      </section>
+
+      <!-- Umbrales de alerta -->
+      <section data-background-color="#0a0e17">
+        <h3>Umbrales de Alerta para AUC</h3>
+        <div class="alert-levels">
+          <div class="alert-level alert-green">
+            🟢 AUC &gt; 0.80<br/>Modelo saludable<br/>Sin accion requerida
+          </div>
+          <div class="alert-level alert-yellow">
+            🟡 AUC 0.70 — 0.80<br/>Drift moderado<br/>Monitorear de cerca
+          </div>
+          <div class="alert-level alert-red">
+            🔴 AUC &lt; 0.70<br/>Degradacion critica<br/>Evaluar reentrenamiento
+          </div>
+        </div>
+        <div class="key-point">
+          <div class="bullet">!</div>
+          <div class="text"><strong>Tracking temporal:</strong> Guardar metricas por batch/fecha en CSV o base de datos. Esto permite ver tendencias y detectar degradacion gradual antes de que sea critica.</div>
+        </div>
+        <pre><code class="language-python"># Ejemplo: guardar metricas por batch
+import pandas as pd
+from sklearn.metrics import roc_auc_score
+
+metricas = {
+    "fecha": "2025-05-20",
+    "batch_id": "batch_042",
+    "auc": roc_auc_score(y_true, y_pred_proba),
+    "n_samples": len(y_true)
+}
+pd.DataFrame([metricas]).to_csv("metricas_log.csv", mode="a", header=False)</code></pre>
+        <div class="slide-footer">
+          <span>Sesion 5 — Monitoreo y Recalibracion</span>
+          <span>MLOps Immersion</span>
+        </div>
+      </section>
+
+      <!-- Quiz 2 -->
+      <section data-background-color="#0a0e17">
+        <div class="quiz-container">
+          <h3>Quiz — Seccion 2</h3>
+          <p class="quiz-question">Si quieres minimizar aprobar creditos que haran default, que metrica priorizas?</p>
+          <ul class="quiz-options">
+            <li onclick="checkAnswer(this, false)">a) Recall — para detectar todos los defaults</li>
+            <li onclick="checkAnswer(this, true)">b) Precision — para que los aprobados sean realmente seguros</li>
+            <li onclick="checkAnswer(this, false)">c) Accuracy — para tener el mayor porcentaje de aciertos</li>
+            <li onclick="checkAnswer(this, false)">d) F1-Score — para balancear precision y recall</li>
+          </ul>
+          <div class="quiz-feedback correct">Correcto! Precision alta significa que cuando el modelo dice "aprobar", casi siempre es correcto. Minimiza los falsos positivos (creditos aprobados que terminan en default).</div>
+          <div class="quiz-feedback incorrect">Incorrecto. Para minimizar aprobaciones malas (falsos positivos), necesitas Precision alta. Recall detecta defaults pero puede aprobar creditos riesgosos.</div>
+        </div>
+      </section>
+
+      <!-- ==================== SECTION 3: METRICAS DE NEGOCIO ==================== -->
+      <section class="section-title" data-background-color="#0a0e17">
+        <h2>Metricas de Negocio</h2>
+        <span class="section-number">3</span>
+      </section>
+
+      <!-- Card grid metricas negocio -->
+      <section data-background-color="#0a0e17">
+        <h3>4 Metricas de Negocio Clave</h3>
+        <div class="card-grid cols-2">
+          <div class="card">
+            <span class="icon">💳</span>
+            <h4>Default Rate</h4>
+            <p><strong>Formula:</strong> # defaults / # creditos otorgados</p>
+            <p>Tasa de incumplimiento real. Si sube, el modelo esta aprobando creditos riesgosos.</p>
+          </div>
+          <div class="card">
+            <span class="icon">✅</span>
+            <h4>Tasa de Aprobacion</h4>
+            <p><strong>Formula:</strong> # aprobados / # solicitudes</p>
+            <p>Que porcentaje de solicitudes se aprueban. Muy alta = riesgo. Muy baja = perdida de negocio.</p>
+          </div>
+          <div class="card">
+            <span class="icon">💰</span>
+            <h4>Recaudo Esperado vs Real</h4>
+            <p><strong>Formula:</strong> Recaudo real / Recaudo proyectado</p>
+            <p>Si el recaudo real es menor al proyectado, el modelo esta sobreestimando la calidad crediticia.</p>
+          </div>
+          <div class="card">
+            <span class="icon">📉</span>
+            <h4>Perdida por Default</h4>
+            <p><strong>Formula:</strong> Monto en default / Monto total otorgado</p>
+            <p>Impacto financiero directo. Conecta metricas tecnicas con resultados del negocio.</p>
+          </div>
+        </div>
+        <div class="slide-footer">
+          <span>Sesion 5 — Monitoreo y Recalibracion</span>
+          <span>MLOps Immersion</span>
+        </div>
+      </section>
+
+      <!-- Relacion modelo-negocio -->
+      <section data-background-color="#0a0e17">
+        <h3>Relacion Modelo ↔ Negocio</h3>
+        <div class="flow">
+          <div class="flow-step">Modelo mas<br/>permisivo</div>
+          <div class="flow-arrow">→</div>
+          <div class="flow-step">Mas<br/>aprobaciones</div>
+          <div class="flow-arrow">→</div>
+          <div class="flow-step">Mas<br/>riesgo</div>
+          <div class="flow-arrow">→</div>
+          <div class="flow-step">Mas<br/>defaults</div>
+          <div class="flow-arrow">→</div>
+          <div class="flow-step">Mas<br/>perdidas</div>
+        </div>
+        <div class="highlight-box">
+          <strong>Dashboard integrado:</strong> Las metricas tecnicas (AUC, F1) deben visualizarse junto con las metricas de negocio (default rate, recaudo). Un modelo con AUC estable pero default rate creciente indica un problema de calibracion.
+        </div>
+        <div class="key-point">
+          <div class="bullet">1</div>
+          <div class="text"><strong>Fila 1 del dashboard:</strong> AUC, Precision, Recall por batch (linea temporal)</div>
+        </div>
+        <div class="key-point">
+          <div class="bullet">2</div>
+          <div class="text"><strong>Fila 2 del dashboard:</strong> Default rate, tasa de aprobacion, recaudo (linea temporal)</div>
+        </div>
+        <div class="key-point">
+          <div class="bullet">3</div>
+          <div class="text"><strong>Fila 3 del dashboard:</strong> PSI por feature, alertas activas, estado del modelo</div>
+        </div>
+        <div class="slide-footer">
+          <span>Sesion 5 — Monitoreo y Recalibracion</span>
+          <span>MLOps Immersion</span>
+        </div>
+      </section>
+
+      <!-- Quiz 3 -->
+      <section data-background-color="#0a0e17">
+        <div class="quiz-container">
+          <h3>Quiz — Seccion 3</h3>
+          <p class="quiz-question">Si la tasa de aprobacion sube pero el default rate tambien, que puede estar pasando?</p>
+          <ul class="quiz-options">
+            <li onclick="checkAnswer(this, false)">a) El modelo esta funcionando mejor que antes</li>
+            <li onclick="checkAnswer(this, true)">b) El modelo se volvio mas permisivo y esta aprobando creditos riesgosos</li>
+            <li onclick="checkAnswer(this, false)">c) Los datos de entrada no han cambiado</li>
+            <li onclick="checkAnswer(this, false)">d) El umbral de decision es demasiado alto</li>
+          </ul>
+          <div class="quiz-feedback correct">Correcto! Si ambas metricas suben juntas, el modelo esta aprobando a personas que no deberia. Puede indicar data drift, concept drift, o un umbral de decision muy bajo.</div>
+          <div class="quiz-feedback incorrect">Incorrecto. Cuando la tasa de aprobacion y el default rate suben juntos, el modelo se ha vuelto mas permisivo y esta dejando pasar creditos de alto riesgo.</div>
+        </div>
+      </section>
+
+      <!-- ==================== SECTION 4: DATA DRIFT - PSI ==================== -->
+      <section class="section-title" data-background-color="#0a0e17">
+        <h2>Data Drift — PSI<br/>(Population Stability Index)</h2>
+        <span class="section-number">4</span>
+      </section>
+
+      <!-- Que es data drift -->
+      <section data-background-color="#0a0e17">
+        <h3>Que es Data Drift?</h3>
+        <div class="two-col">
+          <div>
+            <div class="key-point">
+              <div class="bullet">!</div>
+              <div class="text"><strong>Definicion:</strong> La distribucion de los datos de entrada cambia respecto al training set</div>
+            </div>
+            <div class="key-point">
+              <div class="bullet">1</div>
+              <div class="text"><strong>Training:</strong> Ingreso promedio de clientes era $3,000</div>
+            </div>
+            <div class="key-point">
+              <div class="bullet">2</div>
+              <div class="text"><strong>Produccion:</strong> Ahora el ingreso promedio es $5,500 (nuevo segmento)</div>
+            </div>
+            <div class="key-point">
+              <div class="bullet">3</div>
+              <div class="text"><strong>Impacto:</strong> El modelo nunca vio estos perfiles → predicciones poco confiables</div>
+            </div>
+          </div>
+          <div>
+            <div class="card">
+              <h4>PSI — Population Stability Index</h4>
+              <p>Compara la distribucion de una variable entre dos periodos (referencia vs actual) dividiendola en bins/buckets.</p>
+              <ul>
+                <li>Divide la variable en N bins (ej. deciles)</li>
+                <li>Calcula % en cada bin para referencia y actual</li>
+                <li>Mide divergencia entre ambas distribuciones</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+        <div class="slide-footer">
+          <span>Sesion 5 — Monitoreo y Recalibracion</span>
+          <span>MLOps Immersion</span>
+        </div>
+      </section>
+
+      <!-- Formula PSI -->
+      <section data-background-color="#0a0e17">
+        <h3>Formula PSI</h3>
+        <pre><code class="language-text">PSI = Σ (P_actual_i - P_referencia_i) × ln(P_actual_i / P_referencia_i)
+
+Donde:
+  P_actual_i     = proporcion de observaciones en bin i (datos nuevos)
+  P_referencia_i = proporcion de observaciones en bin i (datos de training)
+  N bins         = tipicamente 10 (deciles)</code></pre>
+        <div class="alert-levels">
+          <div class="alert-level alert-green">
+            PSI &lt; 0.10<br/>Sin cambio significativo<br/>Distribucion estable
+          </div>
+          <div class="alert-level alert-yellow">
+            PSI 0.10 — 0.25<br/>Drift moderado<br/>Investigar causa
+          </div>
+          <div class="alert-level alert-red">
+            PSI &gt; 0.25<br/>Drift significativo<br/>Reentrenar modelo
+          </div>
+        </div>
+        <pre><code class="language-python">import numpy as np
+
+def calcular_psi(referencia, actual, bins=10):
+    """Calcula PSI entre dos distribuciones"""
+    breakpoints = np.linspace(0, 100, bins + 1)
+    breaks = np.percentile(referencia, breakpoints)
+
+    ref_counts = np.histogram(referencia, breaks)[0] / len(referencia)
+    act_counts = np.histogram(actual, breaks)[0] / len(actual)
+
+    # Evitar division por cero
+    ref_counts = np.clip(ref_counts, 0.001, None)
+    act_counts = np.clip(act_counts, 0.001, None)
+
+    psi = np.sum((act_counts - ref_counts) * np.log(act_counts / ref_counts))
+    return round(psi, 4)</code></pre>
+        <div class="slide-footer">
+          <span>Sesion 5 — Monitoreo y Recalibracion</span>
+          <span>MLOps Immersion</span>
+        </div>
+      </section>
+
+      <!-- Ejemplo visual drift -->
+      <section data-background-color="#0a0e17">
+        <h3>Ejemplo: Drift en Feature "Income"</h3>
+        <div class="two-col">
+          <div>
+            <div class="card">
+              <h4>Training Set (Referencia)</h4>
+              <p><strong>Distribucion de income:</strong></p>
+              <ul>
+                <li>Media: $3,200</li>
+                <li>Desv. Std: $800</li>
+                <li>Rango: $1,500 — $6,000</li>
+                <li>Concentrado en $2,500 — $4,000</li>
+              </ul>
+            </div>
+          </div>
+          <div>
+            <div class="card">
+              <h4>Batch Nuevo (Actual)</h4>
+              <p><strong>Distribucion de income:</strong></p>
+              <ul>
+                <li>Media: $5,100</li>
+                <li>Desv. Std: $1,200</li>
+                <li>Rango: $2,000 — $12,000</li>
+                <li>Cola derecha mucho mas pesada</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+        <div class="highlight-box">
+          <strong>Resultado PSI = 0.38</strong> → Drift significativo. La distribucion de ingresos cambio drasticamente, probablemente por un nuevo canal de adquisicion de clientes con mayor poder adquisitivo.
+        </div>
+        <div class="slide-footer">
+          <span>Sesion 5 — Monitoreo y Recalibracion</span>
+          <span>MLOps Immersion</span>
+        </div>
+      </section>
+
+      <!-- Quiz 4 -->
+      <section data-background-color="#0a0e17">
+        <div class="quiz-container">
+          <h3>Quiz — Seccion 4</h3>
+          <p class="quiz-question">Un PSI de 0.35 en la feature "age" que indica?</p>
+          <ul class="quiz-options">
+            <li onclick="checkAnswer(this, false)">a) La distribucion de edad es estable, no hay problema</li>
+            <li onclick="checkAnswer(this, false)">b) Hay un drift moderado, vale la pena monitorear</li>
+            <li onclick="checkAnswer(this, true)">c) Hay un drift significativo, la distribucion de edad cambio mucho y se debe evaluar reentrenar</li>
+            <li onclick="checkAnswer(this, false)">d) El PSI no aplica para variables como edad</li>
+          </ul>
+          <div class="quiz-feedback correct">Correcto! PSI > 0.25 indica drift significativo. La distribucion de edad en los datos nuevos es muy diferente al training set. Se debe investigar la causa y evaluar reentrenamiento.</div>
+          <div class="quiz-feedback incorrect">Incorrecto. Un PSI de 0.35 supera el umbral de 0.25, lo que indica drift significativo. La distribucion de la variable cambio considerablemente.</div>
+        </div>
+      </section>
+
+      <!-- ==================== SECTION 5: KS TEST & CONCEPT DRIFT ==================== -->
+      <section class="section-title" data-background-color="#0a0e17">
+        <h2>Data Drift — KS Test<br/>& Concept Drift</h2>
+        <span class="section-number">5</span>
+      </section>
+
+      <!-- KS Test -->
+      <section data-background-color="#0a0e17">
+        <h3>KS Test (Kolmogorov-Smirnov)</h3>
+        <div class="key-point">
+          <div class="bullet">1</div>
+          <div class="text"><strong>Que hace:</strong> Compara las CDFs (Funciones de Distribucion Acumulada) de dos muestras</div>
+        </div>
+        <div class="key-point">
+          <div class="bullet">2</div>
+          <div class="text"><strong>D-statistic:</strong> Maxima distancia vertical entre las dos CDFs. Mayor D = mayor diferencia</div>
+        </div>
+        <div class="key-point">
+          <div class="bullet">3</div>
+          <div class="text"><strong>p-value &lt; 0.05:</strong> Las distribuciones son significativamente diferentes (hay drift)</div>
+        </div>
+        <pre><code class="language-python">from scipy.stats import ks_2samp
+
+# Comparar distribucion de "income" entre training y batch nuevo
+stat, p_value = ks_2samp(income_training, income_nuevo_batch)
+
+print(f"D-statistic: {stat:.4f}")
+print(f"p-value: {p_value:.4f}")
+
+if p_value < 0.05:
+    print("ALERTA: Drift detectado en income")
+else:
+    print("OK: Distribucion estable")</code></pre>
+        <div class="slide-footer">
+          <span>Sesion 5 — Monitoreo y Recalibracion</span>
+          <span>MLOps Immersion</span>
+        </div>
+      </section>
+
+      <!-- PSI vs KS -->
+      <section data-background-color="#0a0e17">
+        <h3>Comparacion: PSI vs KS Test</h3>
+        <table class="comparison">
+          <thead>
+            <tr>
+              <th>Aspecto</th>
+              <th>PSI</th>
+              <th>KS Test</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Metodo</strong></td>
+              <td>Divide en bins y compara proporciones</td>
+              <td>Compara CDFs completas</td>
+            </tr>
+            <tr>
+              <td><strong>Output</strong></td>
+              <td>Valor numerico (0 a infinito)</td>
+              <td>D-statistic + p-value</td>
+            </tr>
+            <tr>
+              <td><strong>Interpretacion</strong></td>
+              <td>Umbrales fijos (0.1, 0.25)</td>
+              <td>Significancia estadistica (p-value)</td>
+            </tr>
+            <tr>
+              <td><strong>Uso tipico</strong></td>
+              <td>Banca, credito, seguros</td>
+              <td>Investigacion, ML general</td>
+            </tr>
+            <tr>
+              <td><strong>Ventaja</strong></td>
+              <td>Facil de comunicar al negocio</td>
+              <td>Mas riguroso estadisticamente</td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="slide-footer">
+          <span>Sesion 5 — Monitoreo y Recalibracion</span>
+          <span>MLOps Immersion</span>
+        </div>
+      </section>
+
+      <!-- Concept Drift -->
+      <section data-background-color="#0a0e17">
+        <h3>Concept Drift vs Data Drift</h3>
+        <div class="two-col">
+          <div>
+            <div class="card">
+              <h4>Data Drift</h4>
+              <p><strong>Los inputs cambian</strong></p>
+              <ul>
+                <li>P(X) cambia, pero P(Y|X) se mantiene</li>
+                <li>Ejemplo: llegan clientes con ingresos mas altos</li>
+                <li>El modelo no los "conoce" pero la relacion ingreso→default es la misma</li>
+                <li>Deteccion: PSI, KS test sobre features</li>
+              </ul>
+            </div>
+          </div>
+          <div>
+            <div class="card">
+              <h4>Concept Drift</h4>
+              <p><strong>La relacion input→output cambia</strong></p>
+              <ul>
+                <li>P(X) puede o no cambiar, pero P(Y|X) cambia</li>
+                <li>Ejemplo: personas con mismo perfil ahora hacen default con mas frecuencia</li>
+                <li>El modelo "conoce" los datos pero su logica ya no aplica</li>
+                <li>Deteccion: monitorear metricas del modelo (AUC, F1)</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+        <div class="highlight-box">
+          <strong>En credit risk:</strong> Concept drift ocurre cuando una crisis economica hace que personas con buen historial comiencen a incumplir. Los features son iguales, pero el outcome cambio.
+        </div>
+        <div class="slide-footer">
+          <span>Sesion 5 — Monitoreo y Recalibracion</span>
+          <span>MLOps Immersion</span>
+        </div>
+      </section>
+
+      <!-- Quiz 5 -->
+      <section data-background-color="#0a0e17">
+        <div class="quiz-container">
+          <h3>Quiz — Seccion 5</h3>
+          <p class="quiz-question">Cual es la diferencia fundamental entre data drift y concept drift?</p>
+          <ul class="quiz-options">
+            <li onclick="checkAnswer(this, false)">a) Data drift es mas peligroso que concept drift</li>
+            <li onclick="checkAnswer(this, false)">b) Concept drift solo ocurre en modelos de regresion</li>
+            <li onclick="checkAnswer(this, true)">c) En data drift cambian los inputs; en concept drift cambia la relacion entre inputs y outputs</li>
+            <li onclick="checkAnswer(this, false)">d) Son lo mismo pero con nombres diferentes</li>
+          </ul>
+          <div class="quiz-feedback correct">Correcto! Data drift = P(X) cambia. Concept drift = P(Y|X) cambia. Pueden ocurrir juntos o separados, y requieren estrategias de deteccion diferentes.</div>
+          <div class="quiz-feedback incorrect">Incorrecto. La diferencia clave es: data drift afecta la distribucion de los inputs, mientras que concept drift afecta la relacion entre inputs y outputs.</div>
+        </div>
+      </section>
+
+      <!-- ==================== SECTION 6: REENTRENAMIENTO AUTOMATICO ==================== -->
+      <section class="section-title" data-background-color="#0a0e17">
+        <h2>Estrategia de<br/>Reentrenamiento Automatico</h2>
+        <span class="section-number">6</span>
+      </section>
+
+      <!-- Flujo completo -->
+      <section data-background-color="#0a0e17">
+        <h3>Pipeline Completo de Monitoreo</h3>
+        <div class="flow">
+          <div class="flow-step">📦 Batch<br/>Datos</div>
+          <div class="flow-arrow">→</div>
+          <div class="flow-step">🤖 Predict</div>
+          <div class="flow-arrow">→</div>
+          <div class="flow-step">📈 Metricas<br/>Modelo</div>
+          <div class="flow-arrow">→</div>
+          <div class="flow-step">📊 Metricas<br/>Drift</div>
+          <div class="flow-arrow">→</div>
+          <div class="flow-step">🧠 Decision<br/>Engine</div>
+        </div>
+        <div class="flow" style="margin-top: 6px;">
+          <div class="flow-step">🔄 Retrain?</div>
+          <div class="flow-arrow">→</div>
+          <div class="flow-step">🏆 Challenger<br/>vs Champion</div>
+          <div class="flow-arrow">→</div>
+          <div class="flow-step">✅ Deploy<br/>o Descartar</div>
+          <div class="flow-arrow">→</div>
+          <div class="flow-step">📝 Log<br/>Resultado</div>
+        </div>
+        <div class="highlight-box">
+          <strong>Decision Engine:</strong> Evalua si PSI > umbral OR AUC < umbral. Si alguna condicion se cumple, dispara el proceso de reentrenamiento.
+        </div>
+        <div class="slide-footer">
+          <span>Sesion 5 — Monitoreo y Recalibracion</span>
+          <span>MLOps Immersion</span>
+        </div>
+      </section>
+
+      <!-- Triggers y estrategias -->
+      <section data-background-color="#0a0e17">
+        <h3>Triggers y Estrategias de Reentrenamiento</h3>
+        <div class="two-col">
+          <div>
+            <h3>Triggers</h3>
+            <div class="key-point">
+              <div class="bullet">1</div>
+              <div class="text"><strong>PSI > 0.25</strong> en features criticas</div>
+            </div>
+            <div class="key-point">
+              <div class="bullet">2</div>
+              <div class="text"><strong>AUC < 0.70</strong> en batches consecutivos</div>
+            </div>
+            <div class="key-point">
+              <div class="bullet">3</div>
+              <div class="text"><strong>Default rate</strong> sube mas de 2 puntos porcentuales</div>
+            </div>
+            <div class="key-point">
+              <div class="bullet">4</div>
+              <div class="text"><strong>Combinacion:</strong> PSI moderado + AUC en baja</div>
+            </div>
+          </div>
+          <div>
+            <h3>Estrategias</h3>
+            <div class="card">
+              <h4>Ultimos N datos</h4>
+              <p>Reentrenar con datos recientes (ej. ultimos 6 meses). Captura tendencias actuales.</p>
+            </div>
+            <div class="card" style="margin-top: 6px;">
+              <h4>Todo el historico</h4>
+              <p>Reentrenar con todos los datos disponibles. Mas robusto pero puede diluir patrones recientes.</p>
+            </div>
+            <div class="card" style="margin-top: 6px;">
+              <h4>Incremental</h4>
+              <p>Actualizar pesos del modelo sin reentrenar desde cero. Rapido pero no todos los algoritmos lo soportan.</p>
+            </div>
+          </div>
+        </div>
+        <div class="slide-footer">
+          <span>Sesion 5 — Monitoreo y Recalibracion</span>
+          <span>MLOps Immersion</span>
+        </div>
+      </section>
+
+      <!-- Challenger vs Champion -->
+      <section data-background-color="#0a0e17">
+        <h3>Challenger vs Champion</h3>
+        <div class="flow">
+          <div class="flow-step">🏆 Champion<br/>(modelo actual)</div>
+          <div class="flow-arrow">vs</div>
+          <div class="flow-step">⚔️ Challenger<br/>(modelo nuevo)</div>
+          <div class="flow-arrow">→</div>
+          <div class="flow-step">📊 Comparar<br/>metricas</div>
+          <div class="flow-arrow">→</div>
+          <div class="flow-step">✅ Promover<br/>o Descartar</div>
+        </div>
+        <div class="key-point">
+          <div class="bullet">!</div>
+          <div class="text"><strong>Regla de oro:</strong> El modelo nuevo debe superar al actual en las metricas clave antes de reemplazarlo</div>
+        </div>
+        <pre><code class="language-python"># Challenger vs Champion
+champion_auc = evaluar_modelo(champion_model, X_test, y_test)
+challenger_auc = evaluar_modelo(challenger_model, X_test, y_test)
+
+umbral_mejora = 0.02  # El challenger debe superar por al menos 2%
+
+if challenger_auc > champion_auc + umbral_mejora:
+    promover_modelo(challenger_model)
+    log_evento("PROMOTION", challenger_auc, champion_auc)
+    alertar_equipo("Nuevo modelo promovido a produccion")
+else:
+    log_evento("REJECTED", challenger_auc, champion_auc)
+    print("Challenger no supera al champion. Se mantiene modelo actual.")</code></pre>
+        <div class="slide-footer">
+          <span>Sesion 5 — Monitoreo y Recalibracion</span>
+          <span>MLOps Immersion</span>
+        </div>
+      </section>
+
+      <!-- Best practices -->
+      <section data-background-color="#0a0e17">
+        <h3>Best Practices</h3>
+        <div class="card-grid cols-2">
+          <div class="card">
+            <span class="icon">📝</span>
+            <h4>Log Todo</h4>
+            <p>Guardar cada metrica, cada decision, cada reentrenamiento en CSV o MLflow. Sin logs no hay trazabilidad.</p>
+          </div>
+          <div class="card">
+            <span class="icon">🔔</span>
+            <h4>Alertar al Equipo</h4>
+            <p>Enviar notificaciones cuando se detecte drift o degradacion. Slack, email, o dashboard con semaforos.</p>
+          </div>
+          <div class="card">
+            <span class="icon">🚫</span>
+            <h4>No Reentrenar en Silencio</h4>
+            <p>Cada reentrenamiento debe ser registrado, validado y aprobado. Automatizar no significa invisible.</p>
+          </div>
+          <div class="card">
+            <span class="icon">🔄</span>
+            <h4>Rollback Plan</h4>
+            <p>Siempre mantener el modelo anterior disponible. Si el nuevo falla en produccion, poder revertir inmediatamente.</p>
+          </div>
+        </div>
+        <div class="highlight-box">
+          <strong>Recuerda:</strong> Un pipeline de monitoreo sin accion es solo un dashboard bonito. El valor esta en la automatizacion de decisiones con supervision humana.
+        </div>
+        <div class="slide-footer">
+          <span>Sesion 5 — Monitoreo y Recalibracion</span>
+          <span>MLOps Immersion</span>
+        </div>
+      </section>
+
+      <!-- Pipeline completo diagram -->
+      <section data-background-color="#0a0e17">
+        <h3>Loop Completo de Monitoreo</h3>
+        <div class="flow">
+          <div class="flow-step">🗄️ Datos<br/>Nuevos</div>
+          <div class="flow-arrow">→</div>
+          <div class="flow-step">🤖 Modelo en<br/>Produccion</div>
+          <div class="flow-arrow">→</div>
+          <div class="flow-step">📈 Metricas<br/>(AUC, PSI, KS)</div>
+          <div class="flow-arrow">→</div>
+          <div class="flow-step">🚦 Semaforo<br/>Alertas</div>
+        </div>
+        <div class="flow" style="margin-top: 6px;">
+          <div class="flow-step">🔴 Trigger<br/>Activado</div>
+          <div class="flow-arrow">→</div>
+          <div class="flow-step">🔧 Retrain<br/>Pipeline</div>
+          <div class="flow-arrow">→</div>
+          <div class="flow-step">⚔️ Challenger<br/>vs Champion</div>
+          <div class="flow-arrow">→</div>
+          <div class="flow-step">🏆 Nuevo<br/>Champion</div>
+        </div>
+        <div class="key-point">
+          <div class="bullet">♻</div>
+          <div class="text"><strong>Ciclo continuo:</strong> Este loop se ejecuta con cada batch de datos nuevos (diario, semanal, mensual segun el caso de uso)</div>
+        </div>
+        <div class="key-point">
+          <div class="bullet">📋</div>
+          <div class="text"><strong>Todo queda logueado:</strong> Fecha, batch_id, metricas, decision tomada, modelo version, resultado del challenger</div>
+        </div>
+        <div class="slide-footer">
+          <span>Sesion 5 — Monitoreo y Recalibracion</span>
+          <span>MLOps Immersion</span>
+        </div>
+      </section>
+
+      <!-- Quiz 6 -->
+      <section data-background-color="#0a0e17">
+        <div class="quiz-container">
+          <h3>Quiz — Seccion 6</h3>
+          <p class="quiz-question">Por que no es buena idea reentrenar automaticamente sin validar contra el modelo actual?</p>
+          <ul class="quiz-options">
+            <li onclick="checkAnswer(this, false)">a) Porque reentrenar es muy costoso computacionalmente</li>
+            <li onclick="checkAnswer(this, true)">b) Porque el modelo nuevo podria ser peor que el actual y degradar las predicciones en produccion</li>
+            <li onclick="checkAnswer(this, false)">c) Porque los datos nuevos siempre son de menor calidad</li>
+            <li onclick="checkAnswer(this, false)">d) Porque el equipo de datos siempre debe aprobar manualmente</li>
+          </ul>
+          <div class="quiz-feedback correct">Correcto! Sin validacion challenger vs champion, un modelo nuevo con peor rendimiento podria reemplazar al actual. Siempre se debe comparar antes de promover.</div>
+          <div class="quiz-feedback incorrect">Incorrecto. La razon principal es que sin comparar challenger vs champion, se corre el riesgo de poner en produccion un modelo peor que el actual.</div>
+        </div>
+      </section>
+
+      <!-- ==================== CLOSING SLIDE ==================== -->
+      <section class="title-slide" data-background-color="#0a0e17">
+        <div class="session-badge">RESUMEN</div>
+        <h1>Monitoreo Completo</h1>
+        <div style="text-align: left; max-width: 600px; margin: 16px auto;">
+          <div class="key-point">
+            <div class="bullet">1</div>
+            <div class="text"><strong>Metricas del Modelo:</strong> AUC, Precision, Recall, F1 — calidad de predicciones</div>
+          </div>
+          <div class="key-point">
+            <div class="bullet">2</div>
+            <div class="text"><strong>Metricas de Negocio:</strong> Default rate, tasa de aprobacion, recaudo — impacto real</div>
+          </div>
+          <div class="key-point">
+            <div class="bullet">3</div>
+            <div class="text"><strong>Metricas de Drift:</strong> PSI, KS test — cambios en distribuciones de datos</div>
+          </div>
+        </div>
+        <div class="flow" style="margin-top: 14px;">
+          <div class="flow-step">Datos</div>
+          <div class="flow-arrow">→</div>
+          <div class="flow-step">Modelo</div>
+          <div class="flow-arrow">→</div>
+          <div class="flow-step">Metricas</div>
+          <div class="flow-arrow">→</div>
+          <div class="flow-step">Alertas</div>
+          <div class="flow-arrow">→</div>
+          <div class="flow-step">Retrain</div>
+          <div class="flow-arrow">→</div>
+          <div class="flow-step">Validar</div>
+          <div class="flow-arrow">→</div>
+          <div class="flow-step">Deploy</div>
+        </div>
+        <p class="subtitle" style="margin-top: 18px;">En el taller construiremos este pipeline completo con datos reales</p>
+        <p class="docente">Sesion 5 — MLOps Immersion & ML Engineering Fundamentals</p>
+      </section>
+
+      <!-- PREGUNTAS -->
+      <section class="title-slide" data-background-color="#0a0e17">
+        <h1>Preguntas?</h1>
+        <p class="subtitle">Sesion 5: Monitoreo y Recalibracion Automatica de Modelos</p>
+      </section>
+
+    </div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/4.6.1/reveal.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+  <script>
+  Reveal.initialize({
+    hash: true,
+    slideNumber: 'c/t',
+    width: 1280,
+    height: 720,
+    margin: 0.04,
+    transition: 'slide',
+    transitionSpeed: 'default',
+    backgroundTransition: 'fade',
+    keyboard: true,
+    overview: true,
+    center: false,
+  });
+
+  hljs.highlightAll();
+
+  function checkAnswer(el, isCorrect) {
+    const container = el.closest('.quiz-container');
+    const options = container.querySelectorAll('.quiz-options li');
+    const feedbacks = container.querySelectorAll('.quiz-feedback');
+
+    // Prevent re-answering
+    if (container.dataset.answered === 'true') return;
+    container.dataset.answered = 'true';
+
+    options.forEach(opt => {
+      opt.style.pointerEvents = 'none';
+      opt.style.opacity = '0.5';
+    });
+
+    if (isCorrect) {
+      el.className = 'correct';
+      el.style.opacity = '1';
+      feedbacks.forEach(f => {
+        if (f.classList.contains('correct')) f.classList.add('show');
+      });
+    } else {
+      el.className = 'incorrect';
+      el.style.opacity = '1';
+      // Highlight the correct answer
+      options.forEach(opt => {
+        if (opt.getAttribute('onclick').includes('true')) {
+          opt.className = 'correct';
+          opt.style.opacity = '1';
+        }
+      });
+      feedbacks.forEach(f => {
+        if (f.classList.contains('incorrect')) f.classList.add('show');
+      });
+    }
+  }
+  </script>
+</body>
+</html>

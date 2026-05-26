@@ -1,0 +1,835 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sesion 4: Topicos de MLOps</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/4.6.1/reveal.min.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/4.6.1/theme/black.min.css" id="theme">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/4.6.1/plugin/highlight/zenburn.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+:root {
+  --primary: #00D4AA;
+  --primary-dark: #00A88A;
+  --secondary: #1C7293;
+  --accent: #F96167;
+  --bg-dark: #0a0e17;
+  --bg-card: #131a2b;
+  --text-light: #e2e8f0;
+  --text-muted: #8892a4;
+  --gradient-1: linear-gradient(135deg, #00D4AA 0%, #1C7293 100%);
+  --gradient-2: linear-gradient(135deg, #F96167 0%, #F9E795 100%);
+}
+
+/* GLOBAL: prevent any overflow */
+*, *::before, *::after { box-sizing: border-box; }
+.reveal .slides section { overflow: hidden; }
+
+.reveal { font-family: 'Inter', sans-serif; color: var(--text-light); }
+.reveal h1, .reveal h2, .reveal h3 { font-family: 'Inter', sans-serif; font-weight: 800; text-transform: none; letter-spacing: -0.02em; }
+.reveal h1 { font-size: 1.5em; }
+.reveal h2 { font-size: 1.15em; margin-bottom: 0.25em; }
+.reveal h3 { font-size: 0.8em; color: var(--primary); }
+.reveal code, .reveal pre code { font-family: 'JetBrains Mono', monospace; }
+.reveal pre { box-shadow: 0 4px 16px rgba(0,0,0,0.3); border-radius: 8px; font-size: 0.4em; }
+.reveal .slides { text-align: left; }
+.reveal .slides section { padding: 18px 28px; }
+
+/* Title slide */
+.title-slide { text-align: center !important; }
+.title-slide h1 { background: var(--gradient-1); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; font-size: 1.9em !important; margin-bottom: 0.1em; }
+.title-slide .subtitle { font-size: 0.8em; color: var(--text-muted); font-weight: 300; }
+.title-slide .session-badge { display: inline-block; background: var(--gradient-1); color: #0a0e17; padding: 5px 16px; border-radius: 50px; font-weight: 700; font-size: 0.6em; margin-bottom: 10px; }
+.title-slide .docente { color: var(--text-muted); font-size: 0.55em; margin-top: 16px; }
+
+/* Section title */
+.section-title { text-align: center !important; }
+.section-title h2 { background: var(--gradient-1); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; font-size: 1.5em !important; }
+.section-title .section-number { font-size: 3.5em; font-weight: 800; color: rgba(0,212,170,0.10); position: absolute; top: 10%; right: 10%; }
+
+/* Cards */
+.card-grid { display: grid; gap: 10px; margin-top: 10px; }
+.card-grid.cols-2 { grid-template-columns: 1fr 1fr; }
+.card-grid.cols-3 { grid-template-columns: 1fr 1fr 1fr; }
+.card { background: var(--bg-card); border-radius: 10px; padding: 12px 14px; border: 1px solid rgba(255,255,255,0.06); transition: transform 0.3s, border-color 0.3s; }
+.card:hover { transform: translateY(-2px); border-color: var(--primary); }
+.card h4 { color: var(--primary); margin: 0 0 4px 0; font-size: 0.6em; font-weight: 700; }
+.card p, .card li { font-size: 0.42em; color: var(--text-muted); line-height: 1.45; margin: 0; }
+.card ul { padding-left: 12px; margin: 3px 0 0 0; }
+.card .icon { font-size: 1.1em; margin-bottom: 4px; display: block; }
+
+/* Stat callouts */
+.stat-row { display: flex; gap: 16px; justify-content: center; margin: 12px 0; }
+.stat { text-align: center; }
+.stat .number { font-size: 1.8em; font-weight: 800; background: var(--gradient-1); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+.stat .label { font-size: 0.5em; color: var(--text-muted); margin-top: 2px; }
+
+/* Flow/Pipeline */
+.flow { display: flex; align-items: center; justify-content: center; gap: 3px; margin: 10px 0; flex-wrap: wrap; }
+.flow-step { background: var(--bg-card); padding: 6px 8px; border-radius: 6px; font-size: 0.42em; font-weight: 600; border: 1px solid rgba(0,212,170,0.3); white-space: nowrap; }
+.flow-arrow { color: var(--primary); font-size: 0.7em; }
+
+/* Key points */
+.key-point { display: flex; gap: 8px; margin: 6px 0; align-items: flex-start; }
+.key-point .bullet { flex-shrink: 0; width: 20px; height: 20px; background: var(--gradient-1); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.45em; color: #0a0e17; }
+.key-point .text { font-size: 0.48em; color: var(--text-muted); line-height: 1.45; }
+.key-point .text strong { color: var(--text-light); }
+
+/* Comparison table */
+.comparison { width: 100%; border-collapse: separate; border-spacing: 0; margin: 10px 0; font-size: 0.42em; }
+.comparison th { background: var(--primary); color: #0a0e17; padding: 6px 10px; font-weight: 700; text-align: left; }
+.comparison th:first-child { border-radius: 6px 0 0 0; }
+.comparison th:last-child { border-radius: 0 6px 0 0; }
+.comparison td { padding: 5px 10px; background: var(--bg-card); border-bottom: 1px solid rgba(255,255,255,0.04); color: var(--text-muted); }
+.comparison tr:last-child td:first-child { border-radius: 0 0 0 6px; }
+.comparison tr:last-child td:last-child { border-radius: 0 0 6px 0; }
+
+/* Quiz styles */
+.quiz-container { background: var(--bg-card); border-radius: 10px; padding: 14px 16px; border: 2px solid rgba(249,97,103,0.3); margin-top: 8px; }
+.quiz-container h3 { color: var(--accent) !important; margin-bottom: 6px; font-size: 0.65em !important; }
+.quiz-question { font-size: 0.5em; color: var(--text-light); margin-bottom: 8px; font-weight: 600; }
+.quiz-options { list-style: none; padding: 0; margin: 0; }
+.quiz-options li { background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); border-radius: 6px; padding: 6px 10px; margin: 4px 0; font-size: 0.43em; color: var(--text-muted); cursor: pointer; transition: all 0.3s; }
+.quiz-options li:hover { border-color: var(--primary); color: var(--text-light); }
+.quiz-options li.correct { background: rgba(0,212,170,0.15); border-color: var(--primary); color: var(--primary); }
+.quiz-options li.incorrect { background: rgba(249,97,103,0.15); border-color: var(--accent); color: var(--accent); }
+.quiz-feedback { margin-top: 6px; padding: 6px 10px; border-radius: 6px; font-size: 0.4em; display: none; line-height: 1.4; }
+.quiz-feedback.show { display: block; }
+.quiz-feedback.correct { background: rgba(0,212,170,0.1); color: var(--primary); }
+.quiz-feedback.incorrect { background: rgba(249,97,103,0.1); color: var(--accent); }
+
+/* Agenda */
+.agenda-item { display: flex; align-items: center; gap: 8px; margin: 6px 0; }
+.agenda-num { width: 26px; height: 26px; background: var(--gradient-1); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 0.55em; color: #0a0e17; flex-shrink: 0; }
+.agenda-text { font-size: 0.5em; color: var(--text-light); }
+
+/* Tag/badge */
+.tag { display: inline-block; padding: 2px 8px; border-radius: 20px; font-size: 0.38em; font-weight: 600; margin: 2px; }
+.tag-green { background: rgba(0,212,170,0.15); color: var(--primary); }
+.tag-red { background: rgba(249,97,103,0.15); color: var(--accent); }
+.tag-blue { background: rgba(28,114,147,0.25); color: #5bb8d4; }
+
+/* Slide backgrounds */
+.reveal .slides section[data-background-color="#0a0e17"] { background: var(--bg-dark); }
+
+/* Two column layout */
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+
+/* Highlight box */
+.highlight-box { background: rgba(0,212,170,0.08); border-left: 3px solid var(--primary); padding: 8px 12px; border-radius: 0 8px 8px 0; margin: 8px 0; font-size: 0.48em; color: var(--text-light); line-height: 1.45; word-wrap: break-word; }
+
+/* Footer */
+.slide-footer { position: absolute; bottom: 16px; left: 28px; right: 28px; display: flex; justify-content: space-between; font-size: 0.38em; color: var(--text-muted); }
+</style>
+
+</head>
+<body>
+  <div class="reveal">
+    <div class="slides">
+
+      <!-- TITLE SLIDE -->
+      <section class="title-slide" data-background-color="#0a0e17">
+        <div class="session-badge">SESION 4</div>
+        <h1>Topicos de MLOps</h1>
+        <p class="subtitle">Definicion, Importancia y Ecosistema</p>
+        <p class="docente">Docente: Omar Munoz</p>
+      </section>
+
+      <!-- AGENDA -->
+      <section class="section-title" data-background-color="#0a0e17">
+        <h2>Agenda del Dia</h2>
+        <div style="text-align: left; margin-top: 14px;">
+          <div class="agenda-item">
+            <div class="agenda-num">1</div>
+            <div class="agenda-text">El problema: Por que fallan los proyectos ML en produccion?</div>
+          </div>
+          <div class="agenda-item">
+            <div class="agenda-num">2</div>
+            <div class="agenda-text">Que es MLOps? Definicion y pilares fundamentales</div>
+          </div>
+          <div class="agenda-item">
+            <div class="agenda-num">3</div>
+            <div class="agenda-text">MLOps vs DevOps vs DataOps</div>
+          </div>
+          <div class="agenda-item">
+            <div class="agenda-num">4</div>
+            <div class="agenda-text">Niveles de madurez en MLOps</div>
+          </div>
+          <div class="agenda-item">
+            <div class="agenda-num">5</div>
+            <div class="agenda-text">Roles, herramientas y ecosistema MLOps</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 1: THE PROBLEM -->
+      <section class="section-title" data-background-color="#0a0e17">
+        <h2>El Problema</h2>
+        <span class="section-number">1</span>
+      </section>
+
+      <!-- Slide: 87% Stat -->
+      <section data-background-color="#0a0e17">
+        <h3>La Realidad de los Proyectos ML</h3>
+        <div class="stat-row">
+          <div class="stat">
+            <div class="number">87%</div>
+            <div class="label">de proyectos ML nunca<br/>llegan a produccion</div>
+          </div>
+        </div>
+        <div class="highlight-box" style="margin-top: 20px;">
+          <strong>Fuente:</strong> VentureBeat, 2019
+        </div>
+      </section>
+
+      <!-- Slide: The Gap -->
+      <section data-background-color="#0a0e17">
+        <h3>El Gap: "Funciona en mi Maquina"</h3>
+        <div class="flow" style="margin: 10px 0;">
+          <div class="flow-step">📓 Data Scientist<br/>entrena en notebook</div>
+          <div class="flow-arrow">→</div>
+          <div class="flow-step">✓ Funciona<br/>en mi maquina</div>
+          <div class="flow-arrow">→</div>
+          <div class="flow-step">❌ Produccion<br/>falla</div>
+        </div>
+        <div class="key-point" style="margin-top: 16px;">
+          <div class="bullet">⚠</div>
+          <div class="text">Gap enorme entre experimentacion local y deployment en produccion</div>
+        </div>
+      </section>
+
+      <!-- Slide: Problems -->
+      <section data-background-color="#0a0e17">
+        <h3>Problemas Tipicos Sin MLOps</h3>
+        <div class="card-grid cols-2" style="margin-top: 10px;">
+          <div class="card">
+            <h4>Rutas Absolutas</h4>
+            <p>Codigo hardcodeado con paths locales que no existen en produccion</p>
+          </div>
+          <div class="card">
+            <h4>Dependencias No Declaradas</h4>
+            <p>Libraries importadas sin documentar, versiones incompatibles</p>
+          </div>
+          <div class="card">
+            <h4>Datos Sin Versionar</h4>
+            <p>No se controla que datos se usaron para entrenar cada modelo</p>
+          </div>
+          <div class="card">
+            <h4>Codigo No Modular</h4>
+            <p>Scripts monoliticos, no reutilizables, imposibles de testear</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Slide: Manual Deployment Issues -->
+      <section data-background-color="#0a0e17">
+        <h3>Deployments Manuales = Riesgo</h3>
+        <div style="margin-top: 16px;">
+          <div class="key-point">
+            <div class="bullet">1</div>
+            <div class="text"><strong>Propenso a errores:</strong> Cada deployment manual introduce riesgo humano</div>
+          </div>
+          <div class="key-point">
+            <div class="bullet">2</div>
+            <div class="text"><strong>Lento:</strong> Horas o dias para sacar un modelo a produccion</div>
+          </div>
+          <div class="key-point">
+            <div class="bullet">3</div>
+            <div class="text"><strong>No reproducible:</strong> Imposible reproducir exactamente el mismo deployment</div>
+          </div>
+          <div class="key-point">
+            <div class="bullet">4</div>
+            <div class="text"><strong>Data Drift:</strong> Modelo se degrada silenciosamente sin alertas</div>
+          </div>
+          <div class="key-point">
+            <div class="bullet">5</div>
+            <div class="text"><strong>Concept Drift:</strong> Relacion entre features y target cambia sin detectarse</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Slide: MLOps Solution -->
+      <section data-background-color="#0a0e17">
+        <h3>MLOps: La Solucion</h3>
+        <div class="highlight-box" style="margin-top: 20px; font-size: 0.48em;">
+          MLOps aplica <strong>principios de ingenieria de software</strong> al ciclo de vida completo de Machine Learning
+        </div>
+        <div style="margin-top: 16px;">
+          <div class="key-point">
+            <div class="bullet">✓</div>
+            <div class="text"><strong>Automatizacion:</strong> Pipelines automatizados de training, evaluacion y deployment</div>
+          </div>
+          <div class="key-point">
+            <div class="bullet">✓</div>
+            <div class="text"><strong>Reproducibilidad:</strong> Codigo, datos y modelos versionados</div>
+          </div>
+          <div class="key-point">
+            <div class="bullet">✓</div>
+            <div class="text"><strong>Monitoreo Continuo:</strong> Detecta data drift, concept drift y degeneracion</div>
+          </div>
+          <div class="key-point">
+            <div class="bullet">✓</div>
+            <div class="text"><strong>Colaboracion:</strong> Cultura DevOps aplicada a ML</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- QUIZ 1 -->
+      <section data-background-color="#0a0e17">
+        <div class="quiz-container">
+          <h3>Quiz Seccion 1</h3>
+          <div class="quiz-question">Que porcentaje de proyectos ML nunca llegan a produccion segun VentureBeat?</div>
+          <ul class="quiz-options">
+            <li onclick="checkAnswer(this, false)">a) 40-50%</li>
+            <li onclick="checkAnswer(this, false)">b) 65-75%</li>
+            <li onclick="checkAnswer(this, true)">c) 87%</li>
+            <li onclick="checkAnswer(this, false)">d) 92%+</li>
+          </ul>
+          <div class="quiz-feedback correct">✓ Correcto! El 87% es el dato de VentureBeat 2019</div>
+          <div class="quiz-feedback incorrect">✗ Incorrecto. La respuesta correcta es 87%</div>
+        </div>
+      </section>
+
+      <!-- QUIZ 2 -->
+      <section data-background-color="#0a0e17">
+        <div class="quiz-container">
+          <h3>Quiz Seccion 1</h3>
+          <div class="quiz-question">Cual es el impacto principal del Data Drift en un modelo en produccion?</div>
+          <ul class="quiz-options">
+            <li onclick="checkAnswer(this, false)">a) Aumenta el tiempo de entrenamiento</li>
+            <li onclick="checkAnswer(this, false)">b) Requiere mas poder computacional</li>
+            <li onclick="checkAnswer(this, true)">c) El modelo se degrada silenciosamente sin alertas</li>
+            <li onclick="checkAnswer(this, false)">d) Cambia el formato de los datos de entrada</li>
+          </ul>
+          <div class="quiz-feedback correct">✓ Correcto! El data drift causa degradacion silenciosa</div>
+          <div class="quiz-feedback incorrect">✗ Incorrecto. La respuesta correcta es que se degrada silenciosamente</div>
+        </div>
+      </section>
+
+      <!-- SECTION 2: WHAT IS MLOPS -->
+      <section class="section-title" data-background-color="#0a0e17">
+        <h2>Que es MLOps?</h2>
+        <span class="section-number">2</span>
+      </section>
+
+      <!-- Slide: Definition -->
+      <section data-background-color="#0a0e17">
+        <h3>Definicion de MLOps</h3>
+        <div class="highlight-box" style="font-size: 0.48em; margin-top: 20px;">
+          <strong>Machine Learning Operations (MLOps):</strong> Combina Machine Learning + DevOps + Data Engineering para reducir el time-to-value del ciclo de vida ML
+        </div>
+        <div style="margin-top: 16px;">
+          <div class="key-point">
+            <div class="bullet">→</div>
+            <div class="text"><strong>NO es una herramienta</strong> sino una <strong>cultura y conjunto de practicas</strong></div>
+          </div>
+          <div class="key-point">
+            <div class="bullet">→</div>
+            <div class="text"><strong>Objetivo:</strong> Reducir tiempo desde experimentacion hasta valor en produccion</div>
+          </div>
+          <div class="key-point">
+            <div class="bullet">→</div>
+            <div class="text"><strong>Referencia:</strong> Google (2020) - Diseno, construccion y deployment de pipelines ML reproducibles a escala</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Slide: 6 Pillars -->
+      <section data-background-color="#0a0e17">
+        <h3>Los 6 Pilares Fundamentales de MLOps</h3>
+        <div class="card-grid cols-3" style="margin-top: 20px;">
+          <div class="card">
+            <h4>1. Versionado</h4>
+            <p>Codigo (Git), datos (Delta/DVC), modelos (MLflow Registry)</p>
+          </div>
+          <div class="card">
+            <h4>2. Automatizacion</h4>
+            <p>Pipelines automatizados de training, evaluacion y deployment</p>
+          </div>
+          <div class="card">
+            <h4>3. Testing</h4>
+            <p>Unit tests, validacion de datos, tests de performance</p>
+          </div>
+          <div class="card">
+            <h4>4. Monitoreo</h4>
+            <p>Data drift, concept drift, alertas y re-entrenamiento automatico</p>
+          </div>
+          <div class="card">
+            <h4>5. Gobernanza</h4>
+            <p>Linaje, explicabilidad (SHAP), fairness y auditoria</p>
+          </div>
+          <div class="card">
+            <h4>6. Colaboracion</h4>
+            <p>Cultura DevOps, shared ownership y documentacion viva</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Slide: Principles -->
+      <section data-background-color="#0a0e17">
+        <h3>Principios Clave de MLOps</h3>
+        <div style="margin-top: 16px;">
+          <div class="key-point">
+            <div class="bullet">A</div>
+            <div class="text"><strong>Automatizacion:</strong> Reducir trabajo manual y humano en el pipeline</div>
+          </div>
+          <div class="key-point">
+            <div class="bullet">B</div>
+            <div class="text"><strong>Reproducibilidad:</strong> Mismos resultados con mismas condiciones, siempre</div>
+          </div>
+          <div class="key-point">
+            <div class="bullet">C</div>
+            <div class="text"><strong>Monitoreo Continuo:</strong> Alertas proactivas ante cambios en el modelo</div>
+          </div>
+          <div class="key-point">
+            <div class="bullet">D</div>
+            <div class="text"><strong>Colaboracion:</strong> Ingenieros y cientificos de datos trabajando juntos</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- QUIZ 3 -->
+      <section data-background-color="#0a0e17">
+        <div class="quiz-container">
+          <h3>Quiz Seccion 2</h3>
+          <div class="quiz-question">Cual es el objetivo principal de MLOps?</div>
+          <ul class="quiz-options">
+            <li onclick="checkAnswer(this, false)">a) Crear modelos mas precisos</li>
+            <li onclick="checkAnswer(this, false)">b) Automatizar solo el deployment</li>
+            <li onclick="checkAnswer(this, true)">c) Reducir el tiempo desde experimentacion hasta valor en produccion</li>
+            <li onclick="checkAnswer(this, false)">d) Reemplazar a los data scientists</li>
+          </ul>
+          <div class="quiz-feedback correct">✓ Correcto! MLOps reduce el time-to-value</div>
+          <div class="quiz-feedback incorrect">✗ Incorrecto. El objetivo es reducir time-to-value</div>
+        </div>
+      </section>
+
+      <!-- QUIZ 4 -->
+      <section data-background-color="#0a0e17">
+        <div class="quiz-container">
+          <h3>Quiz Seccion 2</h3>
+          <div class="quiz-question">Cuales de los siguientes NO es uno de los 6 pilares fundamentales de MLOps?</div>
+          <ul class="quiz-options">
+            <li onclick="checkAnswer(this, false)">a) Versionado</li>
+            <li onclick="checkAnswer(this, false)">b) Monitoreo</li>
+            <li onclick="checkAnswer(this, true)">c) Marketing</li>
+            <li onclick="checkAnswer(this, false)">d) Gobernanza</li>
+          </ul>
+          <div class="quiz-feedback correct">✓ Correcto! Marketing no es un pilar de MLOps</div>
+          <div class="quiz-feedback incorrect">✗ Incorrecto. La respuesta es Marketing</div>
+        </div>
+      </section>
+
+      <!-- SECTION 3: MLOPS VS DEVOPS VS DATAOPS -->
+      <section class="section-title" data-background-color="#0a0e17">
+        <h2>MLOps vs DevOps vs DataOps</h2>
+        <span class="section-number">3</span>
+      </section>
+
+      <!-- Slide: Comparison Table -->
+      <section data-background-color="#0a0e17">
+        <h3>Comparacion: Practicas y Enfoques</h3>
+        <table class="comparison" style="margin-top: 14px;">
+          <thead>
+            <tr>
+              <th>Aspecto</th>
+              <th>DevOps</th>
+              <th>DataOps</th>
+              <th>MLOps</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Foco</strong></td>
+              <td>CI/CD para software</td>
+              <td>Pipelines de datos</td>
+              <td>Ciclo de vida ML completo</td>
+            </tr>
+            <tr>
+              <td><strong>Versionado</strong></td>
+              <td>Codigo (Git)</td>
+              <td>Datasets y metadatos</td>
+              <td>Codigo, datos y modelos</td>
+            </tr>
+            <tr>
+              <td><strong>Testing</strong></td>
+              <td>Deterministico</td>
+              <td>Validacion de calidad</td>
+              <td>Estadistico y determinista</td>
+            </tr>
+            <tr>
+              <td><strong>Deployment</strong></td>
+              <td>Continuo</td>
+              <td>Bajo demanda</td>
+              <td>Continuo + Continuous Training</td>
+            </tr>
+            <tr>
+              <td><strong>Monitoreo</strong></td>
+              <td>Infraestructura</td>
+              <td>Calidad de datos</td>
+              <td>Modelo + datos + infraestructura</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <!-- Slide: Intersections -->
+      <section data-background-color="#0a0e17">
+        <h3>Relacion entre DevOps, DataOps y MLOps</h3>
+        <div style="margin-top: 20px;">
+          <div class="key-point">
+            <div class="bullet">📦</div>
+            <div class="text"><strong>DevOps</strong> + <strong>DataOps</strong> = MLOps</div>
+          </div>
+          <div class="key-point">
+            <div class="bullet">🔄</div>
+            <div class="text">MLOps agrega <strong>versionado de datos y modelos</strong> a DevOps tradicional</div>
+          </div>
+          <div class="key-point">
+            <div class="bullet">🔄</div>
+            <div class="text">MLOps agrega <strong>Continuous Training</strong> y <strong>testing estadistico</strong></div>
+          </div>
+          <div class="key-point">
+            <div class="bullet">🔄</div>
+            <div class="text">Requiere <strong>colaboracion entre DS, DE y DevOps Engineers</strong></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- QUIZ 5 -->
+      <section data-background-color="#0a0e17">
+        <div class="quiz-container">
+          <h3>Quiz Seccion 3</h3>
+          <div class="quiz-question">Que diferencia principal existe entre DevOps tradicional y MLOps?</div>
+          <ul class="quiz-options">
+            <li onclick="checkAnswer(this, false)">a) MLOps es mas rapido</li>
+            <li onclick="checkAnswer(this, true)">b) MLOps agrega versionado de datos/modelos y Continuous Training</li>
+            <li onclick="checkAnswer(this, false)">c) MLOps no necesita testing</li>
+            <li onclick="checkAnswer(this, false)">d) MLOps solo usa Python</li>
+          </ul>
+          <div class="quiz-feedback correct">✓ Correcto! MLOps agrega versionado de datos/modelos y CT</div>
+          <div class="quiz-feedback incorrect">✗ Incorrecto. La respuesta es el versionado y Continuous Training</div>
+        </div>
+      </section>
+
+      <!-- QUIZ 6 -->
+      <section data-background-color="#0a0e17">
+        <div class="quiz-container">
+          <h3>Quiz Seccion 3</h3>
+          <div class="quiz-question">DataOps se enfoca principalmente en?</div>
+          <ul class="quiz-options">
+            <li onclick="checkAnswer(this, true)">a) Pipelines de datos y calidad de datasets</li>
+            <li onclick="checkAnswer(this, false)">b) Entrenamiento de modelos</li>
+            <li onclick="checkAnswer(this, false)">c) Deployment a produccion</li>
+            <li onclick="checkAnswer(this, false)">d) Serving de modelos en tiempo real</li>
+          </ul>
+          <div class="quiz-feedback correct">✓ Correcto! DataOps maneja pipelines y calidad</div>
+          <div class="quiz-feedback incorrect">✗ Incorrecto. DataOps se enfoca en pipelines y calidad</div>
+        </div>
+      </section>
+
+      <!-- SECTION 4: MATURITY LEVELS -->
+      <section class="section-title" data-background-color="#0a0e17">
+        <h2>Niveles de Madurez en MLOps</h2>
+        <span class="section-number">4</span>
+      </section>
+
+      <!-- Slide: Level 0 -->
+      <section data-background-color="#0a0e17">
+        <h3>Nivel 0: Manual</h3>
+        <div class="card" style="margin-top: 14px;">
+          <p><strong style="color: var(--accent);">Caracteristicas:</strong></p>
+          <ul style="font-size: 0.48em; color: var(--text-muted);">
+            <li>Notebooks como artefactos principales</li>
+            <li>Training completamente manual</li>
+            <li>Deployment manual y sin documentacion</li>
+            <li>Sin versionado de modelos o datos</li>
+            <li>Sin monitoreo post-deployment</li>
+          </ul>
+          <p style="margin-top: 20px; color: var(--text-muted);"><strong>Realidad:</strong> Mayoria de equipos estan aqui</p>
+        </div>
+      </section>
+
+      <!-- Slide: Level 1 -->
+      <section data-background-color="#0a0e17">
+        <h3>Nivel 1: Pipeline Automatizado</h3>
+        <div class="card" style="margin-top: 14px;">
+          <p><strong style="color: var(--primary);">Caracteristicas:</strong></p>
+          <ul style="font-size: 0.48em; color: var(--text-muted);">
+            <li>Pipeline de training automatizado (Airflow, Luigi)</li>
+            <li>Experiment tracking (MLflow)</li>
+            <li>Model Registry basico</li>
+            <li>CI basico (tests de codigo)</li>
+            <li>Monitoreo limitado en produccion</li>
+          </ul>
+          <p style="margin-top: 20px; color: var(--text-muted);"><strong>Mejora:</strong> Menos trabajo manual repetitivo</p>
+        </div>
+      </section>
+
+      <!-- Slide: Level 2 -->
+      <section data-background-color="#0a0e17">
+        <h3>Nivel 2: CI/CD/CT Completo</h3>
+        <div class="card" style="margin-top: 14px;">
+          <p><strong style="color: var(--primary);">Caracteristicas:</strong></p>
+          <ul style="font-size: 0.48em; color: var(--text-muted);">
+            <li>Testing automatico de codigo y datos (Great Expectations)</li>
+            <li>Deployment continuo de modelos</li>
+            <li>Continuous Training: re-entrenamiento automatico</li>
+            <li>Monitoreo proactivo con alertas (Evidently, Grafana)</li>
+            <li>Rollback automatico en caso de degradacion</li>
+          </ul>
+          <p style="margin-top: 20px; color: var(--text-muted);"><strong>Objetivo realista:</strong> Para la mayoria de equipos</p>
+        </div>
+      </section>
+
+      <!-- Slide: Level 3 -->
+      <section data-background-color="#0a0e17">
+        <h3>Nivel 3: MLOps Avanzado</h3>
+        <div class="card" style="margin-top: 14px;">
+          <p><strong style="color: var(--primary);">Caracteristicas:</strong></p>
+          <ul style="font-size: 0.48em; color: var(--text-muted);">
+            <li>Feature Store centralizado (Feast)</li>
+            <li>Experimentacion a gran escala</li>
+            <li>A/B testing automatico</li>
+            <li>AutoML y autotuning de hiperparametros</li>
+            <li>Gobierno y explicabilidad avanzada (SHAP, auditoria)</li>
+          </ul>
+          <p style="margin-top: 20px; color: var(--text-muted);"><strong>Contexto:</strong> Para equipos grandes y maduras</p>
+        </div>
+      </section>
+
+      <!-- QUIZ 7 -->
+      <section data-background-color="#0a0e17">
+        <div class="quiz-container">
+          <h3>Quiz Seccion 4</h3>
+          <div class="quiz-question">En que nivel de madurez MLOps se implementa Continuous Training automatico?</div>
+          <ul class="quiz-options">
+            <li onclick="checkAnswer(this, false)">a) Nivel 0</li>
+            <li onclick="checkAnswer(this, false)">b) Nivel 1</li>
+            <li onclick="checkAnswer(this, true)">c) Nivel 2</li>
+            <li onclick="checkAnswer(this, false)">d) Nivel 3</li>
+          </ul>
+          <div class="quiz-feedback correct">✓ Correcto! Continuous Training es caracteristica de Nivel 2</div>
+          <div class="quiz-feedback incorrect">✗ Incorrecto. La respuesta es Nivel 2</div>
+        </div>
+      </section>
+
+      <!-- QUIZ 8 -->
+      <section data-background-color="#0a0e17">
+        <div class="quiz-container">
+          <h3>Quiz Seccion 4</h3>
+          <div class="quiz-question">Cual es el objetivo realista para la mayoria de equipos?</div>
+          <ul class="quiz-options">
+            <li onclick="checkAnswer(this, false)">a) Mantenerse en Nivel 0</li>
+            <li onclick="checkAnswer(this, false)">b) Alcanzar directamente Nivel 3</li>
+            <li onclick="checkAnswer(this, true)">c) Llegar a Nivel 2 (CI/CD/CT Completo)</li>
+            <li onclick="checkAnswer(this, false)">d) Saltarse el Nivel 1</li>
+          </ul>
+          <div class="quiz-feedback correct">✓ Correcto! Nivel 2 es realista y muy efectivo</div>
+          <div class="quiz-feedback incorrect">✗ Incorrecto. La respuesta es Nivel 2</div>
+        </div>
+      </section>
+
+      <!-- SECTION 5: TOOLS AND ROLES -->
+      <section class="section-title" data-background-color="#0a0e17">
+        <h2>Herramientas y Roles de MLOps</h2>
+        <span class="section-number">5</span>
+      </section>
+
+      <!-- Slide: Tools -->
+      <section data-background-color="#0a0e17">
+        <h3>Ecosistema de Herramientas MLOps</h3>
+        <div class="card-grid cols-3" style="margin-top: 20px;">
+          <div class="card">
+            <h4>Experiment Tracking</h4>
+            <p><span class="tag tag-blue">MLflow</span> <span class="tag tag-blue">Weights & Biases</span></p>
+            <p style="margin-top: 10px;">Registra parametros, metricas y artefactos</p>
+          </div>
+          <div class="card">
+            <h4>Orquestacion</h4>
+            <p><span class="tag tag-blue">Airflow</span> <span class="tag tag-blue">Kubeflow</span></p>
+            <p style="margin-top: 10px;">Automatiza pipelines de training</p>
+          </div>
+          <div class="card">
+            <h4>Feature Store</h4>
+            <p><span class="tag tag-blue">Feast</span></p>
+            <p style="margin-top: 10px;">Administra features compartidas</p>
+          </div>
+          <div class="card">
+            <h4>Model Registry</h4>
+            <p><span class="tag tag-blue">MLflow</span> <span class="tag tag-blue">HuggingFace</span></p>
+            <p style="margin-top: 10px;">Versionado y tracking de modelos</p>
+          </div>
+          <div class="card">
+            <h4>Serving</h4>
+            <p><span class="tag tag-blue">FastAPI</span> <span class="tag tag-blue">Databricks</span></p>
+            <p style="margin-top: 10px;">Deploy modelos en produccion</p>
+          </div>
+          <div class="card">
+            <h4>Monitoreo</h4>
+            <p><span class="tag tag-blue">Evidently</span> <span class="tag tag-blue">Grafana</span></p>
+            <p style="margin-top: 10px;">Detecta drift y degradacion</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Slide: Roles -->
+      <section data-background-color="#0a0e17">
+        <h3>Roles en un Equipo MLOps</h3>
+        <div style="margin-top: 16px; font-size: 0.48em;">
+          <div class="key-point">
+            <div class="bullet">👨‍💻</div>
+            <div class="text"><strong>ML Engineer:</strong> Disena pipelines, experimenta, optimiza modelos</div>
+          </div>
+          <div class="key-point">
+            <div class="bullet">👨‍💼</div>
+            <div class="text"><strong>Data Scientist:</strong> Explora datos, experimenta con algoritmos</div>
+          </div>
+          <div class="key-point">
+            <div class="bullet">🔧</div>
+            <div class="text"><strong>Data Engineer:</strong> Construye y mantiene pipelines de datos</div>
+          </div>
+          <div class="key-point">
+            <div class="bullet">⚙️</div>
+            <div class="text"><strong>Platform/DevOps Engineer:</strong> Infraestructura, CI/CD, deployment</div>
+          </div>
+          <div class="key-point">
+            <div class="bullet">📊</div>
+            <div class="text"><strong>ML Product Manager:</strong> Define metricas, prioridades, ROI</div>
+          </div>
+          <div class="key-point">
+            <div class="bullet">⚖️</div>
+            <div class="text"><strong>Model Risk Officer:</strong> Gobernanza, compliance, fairness</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- QUIZ 9 -->
+      <section data-background-color="#0a0e17">
+        <div class="quiz-container">
+          <h3>Quiz Seccion 5</h3>
+          <div class="quiz-question">Que pilar de MLOps se encarga de detectar Data Drift y Concept Drift?</div>
+          <ul class="quiz-options">
+            <li onclick="checkAnswer(this, false)">a) Versionado</li>
+            <li onclick="checkAnswer(this, false)">b) Automatizacion</li>
+            <li onclick="checkAnswer(this, true)">c) Monitoreo</li>
+            <li onclick="checkAnswer(this, false)">d) Gobernanza</li>
+          </ul>
+          <div class="quiz-feedback correct">✓ Correcto! Monitoreo detecta drift</div>
+          <div class="quiz-feedback incorrect">✗ Incorrecto. La respuesta es Monitoreo</div>
+        </div>
+      </section>
+
+      <!-- QUIZ 10 -->
+      <section data-background-color="#0a0e17">
+        <div class="quiz-container">
+          <h3>Quiz Seccion 5</h3>
+          <div class="quiz-question">Que herramienta se usa comunmente para explicabilidad y interpretabilidad de modelos?</div>
+          <ul class="quiz-options">
+            <li onclick="checkAnswer(this, false)">a) Airflow</li>
+            <li onclick="checkAnswer(this, false)">b) Feast</li>
+            <li onclick="checkAnswer(this, true)">c) SHAP</li>
+            <li onclick="checkAnswer(this, false)">d) FastAPI</li>
+          </ul>
+          <div class="quiz-feedback correct">✓ Correcto! SHAP es la herramienta estandar</div>
+          <div class="quiz-feedback incorrect">✗ Incorrecto. La respuesta es SHAP</div>
+        </div>
+      </section>
+
+      <!-- RESUMEN FINAL -->
+      <section class="section-title" data-background-color="#0a0e17">
+        <h2>Resumen: 5 Key Takeaways</h2>
+      </section>
+
+      <section data-background-color="#0a0e17">
+        <h3>Key Takeaways</h3>
+        <div style="margin-top: 16px;">
+          <div class="key-point">
+            <div class="bullet">1</div>
+            <div class="text"><strong>87% de proyectos ML fallan</strong> porque no tienen MLOps: sin versionado, sin automatizacion, sin monitoreo</div>
+          </div>
+          <div class="key-point">
+            <div class="bullet">2</div>
+            <div class="text"><strong>MLOps NO es una herramienta,</strong> es una <strong>cultura y set de practicas</strong> que combinan ML + DevOps + Data Engineering</div>
+          </div>
+          <div class="key-point">
+            <div class="bullet">3</div>
+            <div class="text"><strong>6 pilares:</strong> Versionado, Automatizacion, Testing, Monitoreo, Gobernanza, Colaboracion</div>
+          </div>
+          <div class="key-point">
+            <div class="bullet">4</div>
+            <div class="text"><strong>Nivel 2 es realista:</strong> CI/CD/CT completo con monitoreo continuo y alertas</div>
+          </div>
+          <div class="key-point">
+            <div class="bullet">5</div>
+            <div class="text"><strong>Ecosistema maduro:</strong> MLflow, Airflow, Feast, FastAPI, Evidently, SHAP + equipo multidisciplinario</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- CLOSING SLIDE -->
+      <section class="title-slide" data-background-color="#0a0e17">
+        <h1>Preguntas?</h1>
+        <p class="subtitle">Sesion 4: Topicos de MLOps</p>
+      </section>
+
+    </div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/4.6.1/reveal.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/4.6.1/plugin/highlight/highlight.min.js"></script>
+  <script>
+  Reveal.initialize({
+    hash: true,
+    slideNumber: 'c/t',
+    width: 1280,
+    height: 720,
+    margin: 0.04,
+    transition: 'slide',
+    transitionSpeed: 'default',
+    backgroundTransition: 'fade',
+    plugins: [RevealHighlight],
+    keyboard: true,
+    overview: true,
+    center: false,
+  });
+
+  function checkAnswer(el, isCorrect) {
+    const container = el.closest('.quiz-container');
+    const options = container.querySelectorAll('.quiz-options li');
+    const feedbacks = container.querySelectorAll('.quiz-feedback');
+
+    // Prevent re-answering
+    if (container.dataset.answered === 'true') return;
+    container.dataset.answered = 'true';
+
+    options.forEach(opt => {
+      opt.style.pointerEvents = 'none';
+      opt.style.opacity = '0.5';
+    });
+
+    if (isCorrect) {
+      el.className = 'correct';
+      el.style.opacity = '1';
+      feedbacks.forEach(f => {
+        if (f.classList.contains('correct')) f.classList.add('show');
+      });
+    } else {
+      el.className = 'incorrect';
+      el.style.opacity = '1';
+      // Highlight the correct answer
+      options.forEach(opt => {
+        if (opt.getAttribute('onclick').includes('true')) {
+          opt.className = 'correct';
+          opt.style.opacity = '1';
+        }
+      });
+      feedbacks.forEach(f => {
+        if (f.classList.contains('incorrect')) f.classList.add('show');
+      });
+    }
+  }
+  </script>
+</body>
+</html>

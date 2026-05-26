@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sesión 1 — Sistemas de Machine Learning</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/4.6.1/reveal.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/4.6.1/theme/black.min.css" id="theme">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/monokai.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --primary: #00D4AA;
+  --primary-dark: #00A88A;
+  --secondary: #1C7293;
+  --accent: #F96167;
+  --bg-dark: #0a0e17;
+  --bg-card: #131a2b;
+  --text-light: #e2e8f0;
+  --text-muted: #8892a4;
+  --gradient-1: linear-gradient(135deg, #00D4AA 0%, #1C7293 100%);
+  --gradient-2: linear-gradient(135deg, #F96167 0%, #F9E795 100%);
+}
+
+/* GLOBAL: prevent any overflow */
+*, *::before, *::after { box-sizing: border-box; }
+.reveal .slides section { overflow: hidden; }
+
+.reveal { font-family: 'Inter', sans-serif; color: var(--text-light); }
+.reveal h1, .reveal h2, .reveal h3 { font-family: 'Inter', sans-serif; font-weight: 800; text-transform: none; letter-spacing: -0.02em; }
+.reveal h1 { font-size: 1.5em; }
+.reveal h2 { font-size: 1.15em; margin-bottom: 0.25em; }
+.reveal h3 { font-size: 0.8em; color: var(--primary); }
+.reveal code, .reveal pre code { font-family: 'JetBrains Mono', monospace; }
+.reveal pre { box-shadow: 0 4px 16px rgba(0,0,0,0.3); border-radius: 8px; font-size: 0.4em; }
+.reveal .slides { text-align: left; }
+.reveal .slides section { padding: 18px 28px; }
+
+/* Title slide */
+.title-slide { text-align: center !important; }
+.title-slide h1 { background: var(--gradient-1); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; font-size: 1.9em !important; margin-bottom: 0.1em; }
+.title-slide .subtitle { font-size: 0.8em; color: var(--text-muted); font-weight: 300; }
+.title-slide .session-badge { display: inline-block; background: var(--gradient-1); color: #0a0e17; padding: 5px 16px; border-radius: 50px; font-weight: 700; font-size: 0.6em; margin-bottom: 10px; }
+.title-slide .docente { color: var(--text-muted); font-size: 0.55em; margin-top: 16px; }
+
+/* Section title */
+.section-title { text-align: center !important; }
+.section-title h2 { background: var(--gradient-1); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; font-size: 1.5em !important; }
+.section-title .section-number { font-size: 3.5em; font-weight: 800; color: rgba(0,212,170,0.10); position: absolute; top: 10%; right: 10%; }
+
+/* Cards */
+.card-grid { display: grid; gap: 10px; margin-top: 10px; }
+.card-grid.cols-2 { grid-template-columns: 1fr 1fr; }
+.card-grid.cols-3 { grid-template-columns: 1fr 1fr 1fr; }
+.card { background: var(--bg-card); border-radius: 10px; padding: 12px 14px; border: 1px solid rgba(255,255,255,0.06); transition: transform 0.3s, border-color 0.3s; }
+.card:hover { transform: translateY(-2px); border-color: var(--primary); }
+.card h4 { color: var(--primary); margin: 0 0 4px 0; font-size: 0.6em; font-weight: 700; }
+.card p, .card li { font-size: 0.42em; color: var(--text-muted); line-height: 1.45; margin: 0; }
+.card ul { padding-left: 12px; margin: 3px 0 0 0; }
+.card .icon { font-size: 1.1em; margin-bottom: 4px; display: block; }
+
+/* Stat callouts */
+.stat-row { display: flex; gap: 16px; justify-content: center; margin: 12px 0; }
+.stat { text-align: center; }
+.stat .number { font-size: 1.8em; font-weight: 800; background: var(--gradient-1); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+.stat .label { font-size: 0.5em; color: var(--text-muted); margin-top: 2px; }
+
+/* Flow/Pipeline */
+.flow { display: flex; align-items: center; justify-content: center; gap: 3px; margin: 10px 0; flex-wrap: wrap; }
+.flow-step { background: var(--bg-card); padding: 6px 8px; border-radius: 6px; font-size: 0.42em; font-weight: 600; border: 1px solid rgba(0,212,170,0.3); white-space: nowrap; }
+.flow-arrow { color: var(--primary); font-size: 0.7em; }
+
+/* Key points */
+.key-point { display: flex; gap: 8px; margin: 6px 0; align-items: flex-start; }
+.key-point .bullet { flex-shrink: 0; width: 20px; height: 20px; background: var(--gradient-1); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.45em; color: #0a0e17; }
+.key-point .text { font-size: 0.48em; color: var(--text-muted); line-height: 1.45; }
+.key-point .text strong { color: var(--text-light); }
+
+/* Comparison table */
+.comparison { width: 100%; border-collapse: separate; border-spacing: 0; margin: 10px 0; font-size: 0.42em; }
+.comparison th { background: var(--primary); color: #0a0e17; padding: 6px 10px; font-weight: 700; text-align: left; }
+.comparison th:first-child { border-radius: 6px 0 0 0; }
+.comparison th:last-child { border-radius: 0 6px 0 0; }
+.comparison td { padding: 5px 10px; background: var(--bg-card); border-bottom: 1px solid rgba(255,255,255,0.04); color: var(--text-muted); }
+.comparison tr:last-child td:first-child { border-radius: 0 0 0 6px; }
+.comparison tr:last-child td:last-child { border-radius: 0 0 6px 0; }
+
+/* Quiz styles */
+.quiz-container { background: var(--bg-card); border-radius: 10px; padding: 14px 16px; border: 2px solid rgba(249,97,103,0.3); margin-top: 8px; }
+.quiz-container h3 { color: var(--accent) !important; margin-bottom: 6px; font-size: 0.65em !important; }
+.quiz-question { font-size: 0.5em; color: var(--text-light); margin-bottom: 8px; font-weight: 600; }
+.quiz-options { list-style: none; padding: 0; margin: 0; }
+.quiz-options li { background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); border-radius: 6px; padding: 6px 10px; margin: 4px 0; font-size: 0.43em; color: var(--text-muted); cursor: pointer; transition: all 0.3s; }
+.quiz-options li:hover { border-color: var(--primary); color: var(--text-light); }
+.quiz-options li.correct { background: rgba(0,212,170,0.15); border-color: var(--primary); color: var(--primary); }
+.quiz-options li.incorrect { background: rgba(249,97,103,0.15); border-color: var(--accent); color: var(--accent); }
+.quiz-feedback { margin-top: 6px; padding: 6px 10px; border-radius: 6px; font-size: 0.4em; display: none; line-height: 1.4; }
+.quiz-feedback.show { display: block; }
+.quiz-feedback.correct { background: rgba(0,212,170,0.1); color: var(--primary); }
+.quiz-feedback.incorrect { background: rgba(249,97,103,0.1); color: var(--accent); }
+
+/* Agenda */
+.agenda-item { display: flex; align-items: center; gap: 8px; margin: 6px 0; }
+.agenda-num { width: 26px; height: 26px; background: var(--gradient-1); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 0.55em; color: #0a0e17; flex-shrink: 0; }
+.agenda-text { font-size: 0.5em; color: var(--text-light); }
+
+/* Tag/badge */
+.tag { display: inline-block; padding: 2px 8px; border-radius: 20px; font-size: 0.38em; font-weight: 600; margin: 2px; }
+.tag-green { background: rgba(0,212,170,0.15); color: var(--primary); }
+.tag-red { background: rgba(249,97,103,0.15); color: var(--accent); }
+.tag-blue { background: rgba(28,114,147,0.25); color: #5bb8d4; }
+
+/* Slide backgrounds */
+.reveal .slides section[data-background-color="#0a0e17"] { background: var(--bg-dark); }
+
+/* Two column layout */
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+
+/* Highlight box */
+.highlight-box { background: rgba(0,212,170,0.08); border-left: 3px solid var(--primary); padding: 8px 12px; border-radius: 0 8px 8px 0; margin: 8px 0; font-size: 0.48em; color: var(--text-light); line-height: 1.45; word-wrap: break-word; }
+
+/* Footer */
+.slide-footer { position: absolute; bottom: 16px; left: 28px; right: 28px; display: flex; justify-content: space-between; font-size: 0.38em; color: var(--text-muted); }
+</style>
+</head>
+<body>
+<div class="reveal">
+<div class="slides">
+
+<!-- ============ TITLE ============ -->
+<section data-background-color="#0a0e17">
+  <div class="title-slide">
+    <div class="session-badge">SESION 1</div>
+    <h1>Sistemas de<br>Machine Learning</h1>
+    <p class="subtitle">Machine Learning Engineering</p>
+    <p class="subtitle" style="font-size:0.6em; margin-top: 6px;">Configuracion del entorno de trabajo | Azure Databricks</p>
+    <p class="docente">Docente: Omar Munoz &nbsp;|&nbsp; MLOps Immersion & ML Engineering Fundamentals</p>
+  </div>
+</section>
+
+<!-- ============ AGENDA ============ -->
+<section data-background-color="#0a0e17">
+  <h2>Agenda</h2>
+  <div class="agenda-item fragment"><div class="agenda-num">1</div><div class="agenda-text">Conceptos fundamentales de Machine Learning</div></div>
+  <div class="agenda-item fragment"><div class="agenda-num">2</div><div class="agenda-text">Tipos de ML: Supervisado, No Supervisado y Refuerzo</div></div>
+  <div class="agenda-item fragment"><div class="agenda-num">3</div><div class="agenda-text">Arquitectura y componentes de Sistemas ML</div></div>
+  <div class="agenda-item fragment"><div class="agenda-num">4</div><div class="agenda-text">Retos en produccion: el gap entre experimento y producto</div></div>
+  <div class="agenda-item fragment"><div class="agenda-num">5</div><div class="agenda-text">Herramientas clave del ecosistema ML</div></div>
+  <div class="agenda-item fragment"><div class="agenda-num">6</div><div class="agenda-text">Control de versiones con Git</div></div>
+  <div class="agenda-item fragment"><div class="agenda-num">7</div><div class="agenda-text">Taller: Configuracion de Azure Databricks</div></div>
+</section>
+
+<!-- ============ SECCION 1: QUE ES ML ============ -->
+<section>
+<section data-background-color="#0a0e17" class="section-title">
+  <div class="section-number">01</div>
+  <h2>Que es<br>Machine Learning?</h2>
+  <p style="color: var(--text-muted); font-size: 0.6em;">Conceptos fundamentales</p>
+</section>
+
+<section data-background-color="#0a0e17">
+  <h2>Que es Machine Learning?</h2>
+  <div class="highlight-box">
+    Rama de la IA que permite a los sistemas <strong>aprender y mejorar a partir de datos</strong> sin ser explicitamente programados para cada tarea.
+  </div>
+  <div class="key-point fragment">
+    <div class="bullet">1</div>
+    <div class="text">Los modelos aprenden <strong>patrones de datos historicos</strong> para hacer predicciones sobre datos nuevos y desconocidos.</div>
+  </div>
+  <div class="key-point fragment">
+    <div class="bullet">2</div>
+    <div class="text"><strong>Diferencia clave vs programacion tradicional:</strong> en ML los algoritmos infieren reglas; no se programan manualmente.</div>
+  </div>
+  <div class="key-point fragment">
+    <div class="bullet">3</div>
+    <div class="text"><strong>Aplicaciones:</strong> reconocimiento de voz, vision artificial, sistemas de recomendacion, deteccion de fraude, NLP.</div>
+  </div>
+  <div class="key-point fragment">
+    <div class="bullet">4</div>
+    <div class="text">El valor real no esta en el modelo entrenado, sino en <strong>como se integra en un sistema que genera valor de negocio continuo</strong>.</div>
+  </div>
+</section>
+
+<!-- TIPOS DE ML -->
+<section data-background-color="#0a0e17">
+  <h2>Tipos de Machine Learning</h2>
+  <div class="card-grid cols-3">
+    <div class="card fragment">
+      <span class="icon">🎯</span>
+      <h4>Supervisado</h4>
+      <ul>
+        <li>Aprende de datos etiquetados (X, Y)</li>
+        <li>Clasificacion y Regresion</li>
+        <li>Requiere labels de calidad</li>
+        <li><strong>Algoritmos:</strong> XGBoost, SVM, Redes Neuronales</li>
+        <li><strong>Caso:</strong> Prediccion de precios, Deteccion de fraude</li>
+      </ul>
+    </div>
+    <div class="card fragment">
+      <span class="icon">🔍</span>
+      <h4>No Supervisado</h4>
+      <ul>
+        <li>Encuentra patrones sin etiquetas</li>
+        <li>Clustering y Reduccion dimensional</li>
+        <li>Mas dificil de evaluar</li>
+        <li><strong>Algoritmos:</strong> K-Means, PCA, Autoencoders</li>
+        <li><strong>Caso:</strong> Segmentacion de clientes, Anomalias</li>
+      </ul>
+    </div>
+    <div class="card fragment">
+      <span class="icon">🎮</span>
+      <h4>Refuerzo</h4>
+      <ul>
+        <li>Aprende por recompensas y penalizaciones</li>
+        <li>Agente interactua con un entorno</li>
+        <li>Optimizacion a largo plazo</li>
+        <li><strong>Algoritmos:</strong> Q-Learning, PPO, DQN</li>
+        <li><strong>Caso:</strong> Trading, Robotica, Juegos</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- QUIZ 1 -->
+<section data-background-color="#0a0e17">
+  <div class="quiz-container" id="quiz1">
+    <h3>Quiz — Conceptos de ML</h3>
+    <div class="quiz-question">1. Un modelo que predice si un email es spam o no spam, utilizando emails previamente etiquetados, es un ejemplo de:</div>
+    <ul class="quiz-options" data-correct="0">
+      <li onclick="checkAnswer(this, true)">a) Aprendizaje Supervisado</li>
+      <li onclick="checkAnswer(this, false)">b) Aprendizaje No Supervisado</li>
+      <li onclick="checkAnswer(this, false)">c) Aprendizaje por Refuerzo</li>
+      <li onclick="checkAnswer(this, false)">d) Programacion tradicional</li>
+    </ul>
+    <div class="quiz-feedback correct">Correcto! Es supervisado porque usa datos etiquetados (spam / no spam) para aprender a clasificar.</div>
+    <div class="quiz-feedback incorrect">Incorrecto. Como usa datos etiquetados (spam / no spam), es aprendizaje supervisado: el modelo aprende de ejemplos con la respuesta correcta.</div>
+  </div>
+</section>
+
+<section data-background-color="#0a0e17">
+  <div class="quiz-container" id="quiz2">
+    <h3>Quiz — Conceptos de ML</h3>
+    <div class="quiz-question">2. Cual es la diferencia clave entre Machine Learning y programacion tradicional?</div>
+    <ul class="quiz-options">
+      <li onclick="checkAnswer(this, false)">a) ML usa mas memoria RAM</li>
+      <li onclick="checkAnswer(this, false)">b) ML solo funciona con Python</li>
+      <li onclick="checkAnswer(this, true)">c) En ML los algoritmos infieren reglas a partir de datos; no se programan manualmente</li>
+      <li onclick="checkAnswer(this, false)">d) ML no necesita datos de entrada</li>
+    </ul>
+    <div class="quiz-feedback correct">Correcto! En la programacion tradicional se codifican reglas explicitas; en ML el algoritmo descubre esas reglas a partir de los datos.</div>
+    <div class="quiz-feedback incorrect">Incorrecto. La diferencia fundamental es que en ML las reglas se infieren automaticamente de los datos, mientras que en programacion tradicional se codifican manualmente.</div>
+  </div>
+</section>
+</section>
+
+<!-- ============ SECCION 2: ARQUITECTURA ML ============ -->
+<section>
+<section data-background-color="#0a0e17" class="section-title">
+  <div class="section-number">02</div>
+  <h2>Arquitectura de<br>Sistemas ML</h2>
+  <p style="color: var(--text-muted); font-size: 0.6em;">Componentes de produccion</p>
+</section>
+
+<section data-background-color="#0a0e17">
+  <h2>Un sistema ML es mas que el modelo</h2>
+  <div class="stat-row fragment">
+    <div class="stat">
+      <div class="number">5-10%</div>
+      <div class="label">del sistema total es codigo del modelo</div>
+    </div>
+  </div>
+  <div class="highlight-box fragment">
+    <strong>Hidden Technical Debt (Google, 2015):</strong> El codigo del modelo representa solo una pequeña fraccion del sistema completo en produccion.
+  </div>
+  <div class="flow fragment">
+    <div class="flow-step">Ingesta</div><span class="flow-arrow">→</span>
+    <div class="flow-step">Preparacion</div><span class="flow-arrow">→</span>
+    <div class="flow-step">Feature Store</div><span class="flow-arrow">→</span>
+    <div class="flow-step">Entrenamiento</div><span class="flow-arrow">→</span>
+    <div class="flow-step">Evaluacion</div><span class="flow-arrow">→</span>
+    <div class="flow-step">Serving</div><span class="flow-arrow">→</span>
+    <div class="flow-step">Monitoreo</div>
+  </div>
+</section>
+
+<section data-background-color="#0a0e17">
+  <h2>Componentes Clave</h2>
+  <div class="card-grid cols-3">
+    <div class="card fragment">
+      <span class="icon">📥</span>
+      <h4>Data Pipeline</h4>
+      <p>Extraccion, transformacion y carga. Validacion de esquema, calidad y linaje. ETL/ELT robusto y escalable.</p>
+    </div>
+    <div class="card fragment">
+      <span class="icon">🗄️</span>
+      <h4>Feature Store</h4>
+      <p>Almacen centralizado de features reutilizables. Consistencia entre training y serving. Versionado de transformaciones.</p>
+    </div>
+    <div class="card fragment">
+      <span class="icon">🧪</span>
+      <h4>Model Training</h4>
+      <p>Experimentos reproducibles con tracking. Hyperparameter tuning automatizado. Seleccion y comparacion de modelos.</p>
+    </div>
+    <div class="card fragment">
+      <span class="icon">📋</span>
+      <h4>Model Registry</h4>
+      <p>Versionado de modelos con metadata. Trazabilidad de linaje. Gestion del ciclo de vida: Staging y Produccion.</p>
+    </div>
+    <div class="card fragment">
+      <span class="icon">🚀</span>
+      <h4>Serving Layer</h4>
+      <p>REST API de baja latencia o batch inference. Autoescalado. A/B Testing. Predicciones en tiempo real.</p>
+    </div>
+    <div class="card fragment">
+      <span class="icon">📊</span>
+      <h4>Monitoring</h4>
+      <p>Data drift y concept drift. Alertas automaticas. Dashboards de metricas. Trigger de re-entrenamiento.</p>
+    </div>
+  </div>
+</section>
+
+<!-- RETOS -->
+<section data-background-color="#0a0e17">
+  <h2>Retos en Produccion</h2>
+  <div class="two-col">
+    <div>
+      <h3 style="font-size:0.7em;">Retos Tecnicos</h3>
+      <div class="key-point fragment">
+        <div class="bullet" style="background:var(--gradient-2);">!</div>
+        <div class="text"><strong>Training-serving skew:</strong> diferencias entre datos de entrenamiento y produccion</div>
+      </div>
+      <div class="key-point fragment">
+        <div class="bullet" style="background:var(--gradient-2);">!</div>
+        <div class="text"><strong>Data drift y concept drift:</strong> la realidad cambia con el tiempo</div>
+      </div>
+      <div class="key-point fragment">
+        <div class="bullet" style="background:var(--gradient-2);">!</div>
+        <div class="text"><strong>Escalabilidad:</strong> baja latencia con alto volumen concurrente</div>
+      </div>
+      <div class="key-point fragment">
+        <div class="bullet" style="background:var(--gradient-2);">!</div>
+        <div class="text"><strong>Reproducibilidad:</strong> resultados consistentes entre experimentos</div>
+      </div>
+    </div>
+    <div>
+      <h3 style="font-size:0.7em;">Retos Organizacionales</h3>
+      <div class="key-point fragment">
+        <div class="bullet" style="background:var(--gradient-2);">!</div>
+        <div class="text"><strong>Colaboracion</strong> entre Data Scientists e Ingenieros de Software</div>
+      </div>
+      <div class="key-point fragment">
+        <div class="bullet" style="background:var(--gradient-2);">!</div>
+        <div class="text"><strong>Ciclos lentos</strong> sin automatizacion de pipelines</div>
+      </div>
+      <div class="key-point fragment">
+        <div class="bullet" style="background:var(--gradient-2);">!</div>
+        <div class="text"><strong>Deuda tecnica</strong> acumulada por prototipos que llegan a prod</div>
+      </div>
+      <div class="key-point fragment">
+        <div class="bullet" style="background:var(--gradient-2);">!</div>
+        <div class="text"><strong>Gobernanza,</strong> compliance y auditabilidad de los modelos</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- QUIZ 2 -->
+<section data-background-color="#0a0e17">
+  <div class="quiz-container" id="quiz3">
+    <h3>Quiz — Arquitectura ML</h3>
+    <div class="quiz-question">3. Segun el paper de Google sobre Hidden Technical Debt, que porcentaje del sistema total representa el codigo del modelo ML?</div>
+    <ul class="quiz-options">
+      <li onclick="checkAnswer(this, false)">a) 40-50%</li>
+      <li onclick="checkAnswer(this, true)">b) 5-10%</li>
+      <li onclick="checkAnswer(this, false)">c) 70-80%</li>
+      <li onclick="checkAnswer(this, false)">d) 25-30%</li>
+    </ul>
+    <div class="quiz-feedback correct">Correcto! El modelo es solo el 5-10%. El resto incluye data pipelines, feature engineering, serving, monitoreo, configuracion, etc.</div>
+    <div class="quiz-feedback incorrect">Incorrecto. El codigo del modelo es sorprendentemente solo el 5-10% del sistema total. La gran mayoria es infraestructura de datos, serving y monitoreo.</div>
+  </div>
+</section>
+
+<section data-background-color="#0a0e17">
+  <div class="quiz-container" id="quiz4">
+    <h3>Quiz — Arquitectura ML</h3>
+    <div class="quiz-question">4. Que problema describe el termino "training-serving skew"?</div>
+    <ul class="quiz-options">
+      <li onclick="checkAnswer(this, false)">a) El modelo tarda mucho en entrenar</li>
+      <li onclick="checkAnswer(this, true)">b) Diferencias entre los datos usados en entrenamiento y los que llegan en produccion</li>
+      <li onclick="checkAnswer(this, false)">c) El servidor se cae bajo carga</li>
+      <li onclick="checkAnswer(this, false)">d) Los hiperparametros no son optimos</li>
+    </ul>
+    <div class="quiz-feedback correct">Correcto! El training-serving skew ocurre cuando hay discrepancias entre los datos o transformaciones usados en training vs serving, causando degradacion del rendimiento.</div>
+    <div class="quiz-feedback incorrect">Incorrecto. Training-serving skew se refiere a las diferencias entre como se procesan los datos durante el entrenamiento vs en produccion, lo cual degrada las predicciones.</div>
+  </div>
+</section>
+</section>
+
+<!-- ============ SECCION 3: HERRAMIENTAS ============ -->
+<section>
+<section data-background-color="#0a0e17" class="section-title">
+  <div class="section-number">03</div>
+  <h2>Herramientas del<br>Ecosistema ML</h2>
+  <p style="color: var(--text-muted); font-size: 0.6em;">Azure Databricks, MLflow, Git y mas</p>
+</section>
+
+<section data-background-color="#0a0e17">
+  <h2>Azure Databricks</h2>
+  <div class="highlight-box">
+    Plataforma unificada de analisis de datos y ML basada en Apache Spark, integrada nativamente con Microsoft Azure.
+  </div>
+  <div class="card-grid cols-2" style="margin-top: 20px;">
+    <div class="card fragment">
+      <h4>Notebooks Colaborativos</h4>
+      <p>Notebooks en tiempo real para Data Scientists, Data Engineers y ML Engineers en un mismo workspace.</p>
+    </div>
+    <div class="card fragment">
+      <h4>Databricks Runtime</h4>
+      <p>Version optimizada de Apache Spark con mejoras de rendimiento de hasta 50x sobre Spark estandar.</p>
+    </div>
+    <div class="card fragment">
+      <h4>MLflow Integrado</h4>
+      <p>Tracking de experimentos, model registry y model serving desde la misma plataforma sin configuracion adicional.</p>
+    </div>
+    <div class="card fragment">
+      <h4>Unity Catalog</h4>
+      <p>Gobernanza centralizada de datos, modelos y notebooks a nivel organizacional con linaje completo.</p>
+    </div>
+  </div>
+</section>
+
+<section data-background-color="#0a0e17">
+  <h2>Ecosistema de Herramientas</h2>
+  <div class="card-grid cols-3">
+    <div class="card fragment">
+      <h4>Azure Databricks</h4>
+      <p>Plataforma principal. Notebooks, clusters Spark, MLflow integrado y Delta Lake.</p>
+      <span class="tag tag-green">Plataforma</span>
+    </div>
+    <div class="card fragment">
+      <h4>MLflow</h4>
+      <p>Tracking de experimentos, comparacion de runs, model registry y serving.</p>
+      <span class="tag tag-green">Experiment Tracking</span>
+    </div>
+    <div class="card fragment">
+      <h4>Azure DevOps</h4>
+      <p>Control de versiones, CI/CD pipelines y colaboracion en proyectos ML.</p>
+      <span class="tag tag-blue">CI/CD</span>
+    </div>
+    <div class="card fragment">
+      <h4>Delta Lake</h4>
+      <p>Transacciones ACID sobre data lake. Schema enforcement y time travel.</p>
+      <span class="tag tag-green">Data</span>
+    </div>
+    <div class="card fragment">
+      <h4>Azure ML</h4>
+      <p>Training distribuido, AutoML, pipelines declarativos y managed endpoints.</p>
+      <span class="tag tag-blue">Cloud ML</span>
+    </div>
+    <div class="card fragment">
+      <h4>Grafana / Prometheus</h4>
+      <p>Monitoreo y observabilidad de modelos y APIs en produccion.</p>
+      <span class="tag tag-red">Monitoreo</span>
+    </div>
+  </div>
+</section>
+
+<!-- QUIZ 3 -->
+<section data-background-color="#0a0e17">
+  <div class="quiz-container" id="quiz5">
+    <h3>Quiz — Herramientas</h3>
+    <div class="quiz-question">5. Cual es la funcion principal de MLflow en el ecosistema ML?</div>
+    <ul class="quiz-options">
+      <li onclick="checkAnswer(this, false)">a) Servir modelos en produccion exclusivamente</li>
+      <li onclick="checkAnswer(this, false)">b) Limpiar y preparar datos</li>
+      <li onclick="checkAnswer(this, true)">c) Tracking de experimentos, comparacion de runs, model registry y serving</li>
+      <li onclick="checkAnswer(this, false)">d) Monitorear metricas de infraestructura</li>
+    </ul>
+    <div class="quiz-feedback correct">Correcto! MLflow es una plataforma integral para gestionar el ciclo de vida de ML: tracking, comparacion, registro y serving de modelos.</div>
+    <div class="quiz-feedback incorrect">Incorrecto. MLflow cubre el ciclo completo: tracking de experimentos, comparacion de runs, model registry con stages (Staging/Production), y serving de modelos.</div>
+  </div>
+</section>
+</section>
+
+<!-- ============ SECCION 4: GIT ============ -->
+<section>
+<section data-background-color="#0a0e17" class="section-title">
+  <div class="section-number">04</div>
+  <h2>Control de Versiones<br>con Git</h2>
+  <p style="color: var(--text-muted); font-size: 0.6em;">Flujo de trabajo y comandos esenciales</p>
+</section>
+
+<section data-background-color="#0a0e17">
+  <h2>Flujo de Trabajo en Git</h2>
+  <div class="flow" style="margin: 14px 0;">
+    <div class="flow-step" style="background: rgba(0,212,170,0.15); border-color: var(--primary);">Working Dir</div>
+    <span class="flow-arrow">→ add →</span>
+    <div class="flow-step" style="background: rgba(28,114,147,0.15); border-color: var(--secondary);">Staging</div>
+    <span class="flow-arrow">→ commit →</span>
+    <div class="flow-step" style="background: rgba(249,97,103,0.15); border-color: var(--accent);">Local</div>
+    <span class="flow-arrow">→ push →</span>
+    <div class="flow-step" style="background: rgba(249,231,149,0.15); border-color: #F9E795;">Remoto</div>
+  </div>
+  <div class="highlight-box fragment">
+    <strong>Flujo con Branches:</strong>
+    <code>checkout -b feature/rama</code> → Desarrolla → <code>add + commit</code> → <code>push</code> → PR + Review → Merge
+  </div>
+</section>
+
+<section data-background-color="#0a0e17">
+  <h2>Comandos Esenciales</h2>
+  <div class="card-grid cols-2">
+    <div class="card fragment">
+      <h4>Configuracion & Setup</h4>
+      <p><code>git config --global user.name "Nombre"</code><br>
+      <code>git config --global user.email "email"</code><br>
+      <code>git init</code> — Inicializa repo local<br>
+      <code>git clone &lt;url&gt;</code> — Clona repo remoto</p>
+    </div>
+    <div class="card fragment">
+      <h4>Flujo Diario</h4>
+      <p><code>git status</code> — Ver estado actual<br>
+      <code>git add .</code> — Agregar cambios al staging<br>
+      <code>git commit -m "mensaje"</code> — Confirmar cambios<br>
+      <code>git log --oneline --graph</code> — Ver historial</p>
+    </div>
+    <div class="card fragment">
+      <h4>Ramas (Branches)</h4>
+      <p><code>git branch</code> — Listar ramas<br>
+      <code>git checkout -b &lt;rama&gt;</code> — Crear y cambiar<br>
+      <code>git checkout &lt;rama&gt;</code> — Cambiar a rama<br>
+      <code>git merge &lt;rama&gt;</code> — Fusionar rama</p>
+    </div>
+    <div class="card fragment">
+      <h4>Repositorio Remoto</h4>
+      <p><code>git remote -v</code> — Ver remotos<br>
+      <code>git push origin &lt;rama&gt;</code> — Enviar al remoto<br>
+      <code>git pull</code> — Obtener y fusionar<br>
+      <code>git fetch</code> — Obtener sin fusionar</p>
+    </div>
+  </div>
+</section>
+
+<!-- QUIZ 4 -->
+<section data-background-color="#0a0e17">
+  <div class="quiz-container" id="quiz6">
+    <h3>Quiz — Git</h3>
+    <div class="quiz-question">6. Cual es el orden correcto del flujo basico de Git?</div>
+    <ul class="quiz-options">
+      <li onclick="checkAnswer(this, false)">a) git commit → git add → git push</li>
+      <li onclick="checkAnswer(this, false)">b) git push → git commit → git add</li>
+      <li onclick="checkAnswer(this, true)">c) git add → git commit → git push</li>
+      <li onclick="checkAnswer(this, false)">d) git clone → git push → git add</li>
+    </ul>
+    <div class="quiz-feedback correct">Correcto! Primero agregas cambios al staging (add), luego confirmas (commit) y finalmente envias al remoto (push).</div>
+    <div class="quiz-feedback incorrect">Incorrecto. El flujo correcto es: git add (staging) → git commit (confirmar local) → git push (enviar al remoto).</div>
+  </div>
+</section>
+</section>
+
+<!-- ============ RESUMEN ============ -->
+<section data-background-color="#0a0e17">
+  <h2 style="text-align: center;">Resumen — Sesion 1</h2>
+  <div class="key-point fragment">
+    <div class="bullet">1</div>
+    <div class="text">Los sistemas ML van mucho mas alla del modelo: son <strong>ecosistemas complejos</strong> con multiples componentes.</div>
+  </div>
+  <div class="key-point fragment">
+    <div class="bullet">2</div>
+    <div class="text">Tres paradigmas principales: <strong>Supervisado, No Supervisado y Refuerzo</strong>, cada uno para contextos distintos.</div>
+  </div>
+  <div class="key-point fragment">
+    <div class="bullet">3</div>
+    <div class="text">El Hidden Technical Debt muestra que el codigo del modelo es solo el <strong>5-10%</strong> del sistema total.</div>
+  </div>
+  <div class="key-point fragment">
+    <div class="bullet">4</div>
+    <div class="text"><strong>Azure Databricks</strong> es la plataforma central; <strong>Git</strong> es la base del control de versiones.</div>
+  </div>
+  <div class="key-point fragment">
+    <div class="bullet">5</div>
+    <div class="text">La <strong>reproducibilidad</strong> y el versionado de codigo, datos y modelos son pilares de los sistemas ML.</div>
+  </div>
+  <div class="highlight-box fragment" style="text-align: center; margin-top: 30px;">
+    <strong>Proxima sesion:</strong> ML Pipeline — Definicion y Arquitectura
+  </div>
+</section>
+
+</div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/4.6.1/reveal.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/4.6.1/plugin/highlight/highlight.min.js"></script>
+<script>
+Reveal.initialize({
+  hash: true,
+  slideNumber: 'c/t',
+  width: 1280,
+  height: 720,
+  margin: 0.04,
+  transition: 'slide',
+  transitionSpeed: 'default',
+  backgroundTransition: 'fade',
+  plugins: [RevealHighlight],
+  keyboard: true,
+  overview: true,
+  center: false,
+});
+
+function checkAnswer(el, isCorrect) {
+  const container = el.closest('.quiz-container');
+  const options = container.querySelectorAll('.quiz-options li');
+  const feedbacks = container.querySelectorAll('.quiz-feedback');
+
+  // Prevent re-answering
+  if (container.dataset.answered === 'true') return;
+  container.dataset.answered = 'true';
+
+  options.forEach(opt => {
+    opt.style.pointerEvents = 'none';
+    opt.style.opacity = '0.5';
+  });
+
+  if (isCorrect) {
+    el.className = 'correct';
+    el.style.opacity = '1';
+    feedbacks.forEach(f => {
+      if (f.classList.contains('correct')) f.classList.add('show');
+    });
+  } else {
+    el.className = 'incorrect';
+    el.style.opacity = '1';
+    // Highlight the correct answer
+    options.forEach(opt => {
+      if (opt.getAttribute('onclick').includes('true')) {
+        opt.className = 'correct';
+        opt.style.opacity = '1';
+      }
+    });
+    feedbacks.forEach(f => {
+      if (f.classList.contains('incorrect')) f.classList.add('show');
+    });
+  }
+}
+</script>
+</body>
+</html>

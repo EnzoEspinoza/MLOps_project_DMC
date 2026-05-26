@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sesión 2 — Machine Learning Pipeline</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/4.6.1/reveal.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/4.6.1/theme/black.min.css" id="theme">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/monokai.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --primary: #00D4AA;
+  --primary-dark: #00A88A;
+  --secondary: #1C7293;
+  --accent: #F96167;
+  --bg-dark: #0a0e17;
+  --bg-card: #131a2b;
+  --text-light: #e2e8f0;
+  --text-muted: #8892a4;
+  --gradient-1: linear-gradient(135deg, #00D4AA 0%, #1C7293 100%);
+  --gradient-2: linear-gradient(135deg, #F96167 0%, #F9E795 100%);
+}
+
+/* GLOBAL: prevent any overflow */
+*, *::before, *::after { box-sizing: border-box; }
+.reveal .slides section { overflow: hidden; }
+
+.reveal { font-family: 'Inter', sans-serif; color: var(--text-light); }
+.reveal h1, .reveal h2, .reveal h3 { font-family: 'Inter', sans-serif; font-weight: 800; text-transform: none; letter-spacing: -0.02em; }
+.reveal h1 { font-size: 1.5em; }
+.reveal h2 { font-size: 1.15em; margin-bottom: 0.25em; }
+.reveal h3 { font-size: 0.8em; color: var(--primary); }
+.reveal code, .reveal pre code { font-family: 'JetBrains Mono', monospace; }
+.reveal pre { box-shadow: 0 4px 16px rgba(0,0,0,0.3); border-radius: 8px; font-size: 0.4em; }
+.reveal .slides { text-align: left; }
+.reveal .slides section { padding: 18px 28px; }
+
+/* Title slide */
+.title-slide { text-align: center !important; }
+.title-slide h1 { background: var(--gradient-1); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; font-size: 1.9em !important; margin-bottom: 0.1em; }
+.title-slide .subtitle { font-size: 0.8em; color: var(--text-muted); font-weight: 300; }
+.title-slide .session-badge { display: inline-block; background: var(--gradient-1); color: #0a0e17; padding: 5px 16px; border-radius: 50px; font-weight: 700; font-size: 0.6em; margin-bottom: 10px; }
+.title-slide .docente { color: var(--text-muted); font-size: 0.55em; margin-top: 16px; }
+
+/* Section title */
+.section-title { text-align: center !important; }
+.section-title h2 { background: var(--gradient-1); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; font-size: 1.5em !important; }
+.section-title .section-number { font-size: 3.5em; font-weight: 800; color: rgba(0,212,170,0.10); position: absolute; top: 10%; right: 10%; }
+
+/* Cards */
+.card-grid { display: grid; gap: 10px; margin-top: 10px; }
+.card-grid.cols-2 { grid-template-columns: 1fr 1fr; }
+.card-grid.cols-3 { grid-template-columns: 1fr 1fr 1fr; }
+.card { background: var(--bg-card); border-radius: 10px; padding: 12px 14px; border: 1px solid rgba(255,255,255,0.06); transition: transform 0.3s, border-color 0.3s; }
+.card:hover { transform: translateY(-2px); border-color: var(--primary); }
+.card h4 { color: var(--primary); margin: 0 0 4px 0; font-size: 0.6em; font-weight: 700; }
+.card p, .card li { font-size: 0.42em; color: var(--text-muted); line-height: 1.45; margin: 0; }
+.card ul { padding-left: 12px; margin: 3px 0 0 0; }
+.card .icon { font-size: 1.1em; margin-bottom: 4px; display: block; }
+
+/* Stat callouts */
+.stat-row { display: flex; gap: 16px; justify-content: center; margin: 12px 0; }
+.stat { text-align: center; }
+.stat .number { font-size: 1.8em; font-weight: 800; background: var(--gradient-1); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+.stat .label { font-size: 0.5em; color: var(--text-muted); margin-top: 2px; }
+
+/* Flow/Pipeline */
+.flow { display: flex; align-items: center; justify-content: center; gap: 3px; margin: 10px 0; flex-wrap: wrap; }
+.flow-step { background: var(--bg-card); padding: 6px 8px; border-radius: 6px; font-size: 0.42em; font-weight: 600; border: 1px solid rgba(0,212,170,0.3); white-space: nowrap; }
+.flow-arrow { color: var(--primary); font-size: 0.7em; }
+
+/* Key points */
+.key-point { display: flex; gap: 8px; margin: 6px 0; align-items: flex-start; }
+.key-point .bullet { flex-shrink: 0; width: 20px; height: 20px; background: var(--gradient-1); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.45em; color: #0a0e17; }
+.key-point .text { font-size: 0.48em; color: var(--text-muted); line-height: 1.45; }
+.key-point .text strong { color: var(--text-light); }
+
+/* Comparison table */
+.comparison { width: 100%; border-collapse: separate; border-spacing: 0; margin: 10px 0; font-size: 0.42em; }
+.comparison th { background: var(--primary); color: #0a0e17; padding: 6px 10px; font-weight: 700; text-align: left; }
+.comparison th:first-child { border-radius: 6px 0 0 0; }
+.comparison th:last-child { border-radius: 0 6px 0 0; }
+.comparison td { padding: 5px 10px; background: var(--bg-card); border-bottom: 1px solid rgba(255,255,255,0.04); color: var(--text-muted); }
+.comparison tr:last-child td:first-child { border-radius: 0 0 0 6px; }
+.comparison tr:last-child td:last-child { border-radius: 0 0 6px 0; }
+
+/* Quiz styles */
+.quiz-container { background: var(--bg-card); border-radius: 10px; padding: 14px 16px; border: 2px solid rgba(249,97,103,0.3); margin-top: 8px; }
+.quiz-container h3 { color: var(--accent) !important; margin-bottom: 6px; font-size: 0.65em !important; }
+.quiz-question { font-size: 0.5em; color: var(--text-light); margin-bottom: 8px; font-weight: 600; }
+.quiz-options { list-style: none; padding: 0; margin: 0; }
+.quiz-options li { background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); border-radius: 6px; padding: 6px 10px; margin: 4px 0; font-size: 0.43em; color: var(--text-muted); cursor: pointer; transition: all 0.3s; }
+.quiz-options li:hover { border-color: var(--primary); color: var(--text-light); }
+.quiz-options li.correct { background: rgba(0,212,170,0.15); border-color: var(--primary); color: var(--primary); }
+.quiz-options li.incorrect { background: rgba(249,97,103,0.15); border-color: var(--accent); color: var(--accent); }
+.quiz-feedback { margin-top: 6px; padding: 6px 10px; border-radius: 6px; font-size: 0.4em; display: none; line-height: 1.4; }
+.quiz-feedback.show { display: block; }
+.quiz-feedback.correct { background: rgba(0,212,170,0.1); color: var(--primary); }
+.quiz-feedback.incorrect { background: rgba(249,97,103,0.1); color: var(--accent); }
+
+/* Agenda */
+.agenda-item { display: flex; align-items: center; gap: 8px; margin: 6px 0; }
+.agenda-num { width: 26px; height: 26px; background: var(--gradient-1); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 0.55em; color: #0a0e17; flex-shrink: 0; }
+.agenda-text { font-size: 0.5em; color: var(--text-light); }
+
+/* Tag/badge */
+.tag { display: inline-block; padding: 2px 8px; border-radius: 20px; font-size: 0.38em; font-weight: 600; margin: 2px; }
+.tag-green { background: rgba(0,212,170,0.15); color: var(--primary); }
+.tag-red { background: rgba(249,97,103,0.15); color: var(--accent); }
+.tag-blue { background: rgba(28,114,147,0.25); color: #5bb8d4; }
+
+/* Slide backgrounds */
+.reveal .slides section[data-background-color="#0a0e17"] { background: var(--bg-dark); }
+
+/* Two column layout */
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+
+/* Highlight box */
+.highlight-box { background: rgba(0,212,170,0.08); border-left: 3px solid var(--primary); padding: 8px 12px; border-radius: 0 8px 8px 0; margin: 8px 0; font-size: 0.48em; color: var(--text-light); line-height: 1.45; word-wrap: break-word; }
+
+/* Footer */
+.slide-footer { position: absolute; bottom: 16px; left: 28px; right: 28px; display: flex; justify-content: space-between; font-size: 0.38em; color: var(--text-muted); }
+</style>
+
+</head>
+<body>
+<div class="reveal">
+<div class="slides">
+
+<!-- ============ TITLE ============ -->
+<section data-background-color="#0a0e17">
+  <div class="title-slide">
+    <div class="session-badge">SESION 2</div>
+    <h1>Machine Learning<br>Pipeline</h1>
+    <p class="subtitle">Definicion y Arquitectura | Codigo para Produccion</p>
+    <p class="docente">Docente: Omar Munoz &nbsp;|&nbsp; MLOps Immersion & ML Engineering Fundamentals</p>
+  </div>
+</section>
+
+<!-- ============ AGENDA ============ -->
+<section data-background-color="#0a0e17">
+  <h2>Agenda</h2>
+  <div class="agenda-item fragment"><div class="agenda-num">1</div><div class="agenda-text">Que es un Machine Learning Pipeline?</div></div>
+  <div class="agenda-item fragment"><div class="agenda-num">2</div><div class="agenda-text">Arquitectura: las 6 etapas del pipeline de ML</div></div>
+  <div class="agenda-item fragment"><div class="agenda-num">3</div><div class="agenda-text">Ingesta de datos, Feature Engineering y Entrenamiento</div></div>
+  <div class="agenda-item fragment"><div class="agenda-num">4</div><div class="agenda-text">Evaluacion, validacion y estrategias de deployment</div></div>
+  <div class="agenda-item fragment"><div class="agenda-num">5</div><div class="agenda-text">Codigo para produccion: estructura, testing y buenas practicas</div></div>
+</section>
+
+<!-- ============ SECCION 1: QUE ES UN ML PIPELINE ============ -->
+<section>
+<section data-background-color="#0a0e17" class="section-title">
+  <div class="section-number">01</div>
+  <h2>Que es un<br>ML Pipeline?</h2>
+  <p style="color: var(--text-muted); font-size: 0.6em;">Conceptos fundamentales</p>
+</section>
+
+<section data-background-color="#0a0e17">
+  <h2>Definicion de ML Pipeline</h2>
+  <div class="highlight-box">
+    Secuencia automatizada y reproducible de pasos que transforma datos crudos en un modelo desplegado en produccion.
+  </div>
+  <div class="key-point fragment">
+    <div class="bullet">1</div>
+    <div class="text"><strong>Reproducibilidad total:</strong> El mismo codigo + datos produce el mismo modelo en cualquier entorno, en cualquier momento.</div>
+  </div>
+  <div class="key-point fragment">
+    <div class="bullet">2</div>
+    <div class="text"><strong>Automatizacion:</strong> Elimina tareas manuales y reduce errores humanos en cada etapa del pipeline.</div>
+  </div>
+  <div class="key-point fragment">
+    <div class="bullet">3</div>
+    <div class="text"><strong>Trazabilidad:</strong> Cada ejecucion es rastreable, versionada y puede revertirse si se detecta un problema.</div>
+  </div>
+  <div class="key-point fragment">
+    <div class="bullet">4</div>
+    <div class="text"><strong>Diferencia clave:</strong> Prototipo en notebook vs producto ML maduro: un pipeline es el puente hacia la produccion.</div>
+  </div>
+</section>
+
+<section data-background-color="#0a0e17">
+  <h2>Frameworks y Herramientas Populares</h2>
+  <div class="card-grid cols-3">
+    <div class="card fragment">
+      <h4>Databricks Workflows</h4>
+      <p>Workflows declarativos en Databricks. Integracion nativa con MLflow y Delta Lake. Scheduling y alertas.</p>
+      <span class="tag tag-green">Cloud-Native</span>
+    </div>
+    <div class="card fragment">
+      <h4>Azure ML Pipelines</h4>
+      <p>Pipelines en Azure ML con steps reutilizables. Tracking y datasets versionados. Managed compute.</p>
+      <span class="tag tag-blue">Cloud ML</span>
+    </div>
+    <div class="card fragment">
+      <h4>Apache Airflow</h4>
+      <p>Orquestador de workflows basado en DAGs. Amplio ecosistema. Flexible y escalable.</p>
+      <span class="tag tag-green">OSS</span>
+    </div>
+    <div class="card fragment">
+      <h4>Kubeflow</h4>
+      <p>Pipelines en Kubernetes. Nativo de cloud. Distribuido y escalable.</p>
+      <span class="tag tag-blue">Kubernetes</span>
+    </div>
+    <div class="card fragment">
+      <h4>Metaflow</h4>
+      <p>Framework de Netflix para workflows en Python. Facil de debuggear y escalar.</p>
+      <span class="tag tag-green">OSS</span>
+    </div>
+    <div class="card fragment">
+      <h4>Prefect</h4>
+      <p>Orquestador moderno. API intuitiva. Soporte para workflows complejos y recuperacion de fallos.</p>
+      <span class="tag tag-green">OSS</span>
+    </div>
+  </div>
+</section>
+
+<!-- QUIZ 1 -->
+<section data-background-color="#0a0e17">
+  <div class="quiz-container" id="quiz1">
+    <h3>Quiz — Que es un ML Pipeline</h3>
+    <div class="quiz-question">1. Cual es la principal ventaja de un ML Pipeline sobre procesos manuales?</div>
+    <ul class="quiz-options" data-correct="0">
+      <li onclick="checkAnswer(this, true)">a) Reproducibilidad y automatizacion completa del ciclo</li>
+      <li onclick="checkAnswer(this, false)">b) Ejecuta modelos mas rapido</li>
+      <li onclick="checkAnswer(this, false)">c) No requiere datos de entrada</li>
+      <li onclick="checkAnswer(this, false)">d) Elimina la necesidad de machine learning engineers</li>
+    </ul>
+    <div class="quiz-feedback correct">Correcto! Un pipeline garantiza que el mismo codigo + datos produce el mismo modelo, en cualquier entorno y momento, eliminando pasos manuales propensos a errores.</div>
+    <div class="quiz-feedback incorrect">Incorrecto. La principal ventaja es la reproducibilidad y automatizacion: resultados consistentes, trazables y sin intervenciones manuales propensas a errores.</div>
+  </div>
+</section>
+
+<section data-background-color="#0a0e17">
+  <div class="quiz-container" id="quiz2">
+    <h3>Quiz — Que es un ML Pipeline</h3>
+    <div class="quiz-question">2. Que permite el versionado en un ML Pipeline?</div>
+    <ul class="quiz-options">
+      <li onclick="checkAnswer(this, true)">a) Revertir a versiones anteriores si se detecta un problema</li>
+      <li onclick="checkAnswer(this, false)">b) Entrenar modelos mas grandes</li>
+      <li onclick="checkAnswer(this, false)">c) Eliminar datos historicos automaticamente</li>
+      <li onclick="checkAnswer(this, false)">d) Aumentar la velocidad de inferencia</li>
+    </ul>
+    <div class="quiz-feedback correct">Correcto! El versionado permite rastrear cambios, comparar versiones y revertir a un estado anterior si algo sale mal en produccion.</div>
+    <div class="quiz-feedback incorrect">Incorrecto. El versionado permite auditar cambios, comparar rendimiento entre versiones y recuperarse de problemas revirtiendo a una version estable anterior.</div>
+  </div>
+</section>
+</section>
+
+<!-- ============ SECCION 2: LAS 6 ETAPAS ============ -->
+<section>
+<section data-background-color="#0a0e17" class="section-title">
+  <div class="section-number">02</div>
+  <h2>Las 6 Etapas<br>del Pipeline</h2>
+  <p style="color: var(--text-muted); font-size: 0.6em;">Arquitectura completa</p>
+</section>
+
+<section data-background-color="#0a0e17">
+  <h2>Flujo del ML Pipeline</h2>
+  <div class="flow" style="flex-direction: column; align-items: flex-start; margin: 10px 0;">
+    <div style="width: 100%; display: flex; align-items: center; gap: 8px; margin: 8px 0;">
+      <div class="flow-step" style="flex: 1; text-align: center;">1. Ingesta</div>
+      <span class="flow-arrow">→</span>
+    </div>
+    <div style="width: 100%; display: flex; align-items: center; gap: 8px; margin: 8px 0;">
+      <div class="flow-step" style="flex: 1; text-align: center;">2. Preparacion</div>
+      <span class="flow-arrow">→</span>
+    </div>
+    <div style="width: 100%; display: flex; align-items: center; gap: 8px; margin: 8px 0;">
+      <div class="flow-step" style="flex: 1; text-align: center;">3. Feature Eng</div>
+      <span class="flow-arrow">→</span>
+    </div>
+    <div style="width: 100%; display: flex; align-items: center; gap: 8px; margin: 8px 0;">
+      <div class="flow-step" style="flex: 1; text-align: center;">4. Entrenamiento</div>
+      <span class="flow-arrow">→</span>
+    </div>
+    <div style="width: 100%; display: flex; align-items: center; gap: 8px; margin: 8px 0;">
+      <div class="flow-step" style="flex: 1; text-align: center;">5. Evaluacion</div>
+      <span class="flow-arrow">→</span>
+    </div>
+    <div style="width: 100%; display: flex; align-items: center; gap: 8px; margin: 8px 0;">
+      <div class="flow-step" style="flex: 1; text-align: center;">6. Deployment</div>
+    </div>
+  </div>
+</section>
+
+<section data-background-color="#0a0e17">
+  <h2>Las 6 Etapas Detalladas</h2>
+  <div class="card-grid cols-3" style="margin-top: 10px;">
+    <div class="card fragment">
+      <span class="card-num">1</span>
+      <h4>Ingesta de Datos</h4>
+      <p>Extraccion desde fuentes (DBs, APIs, streaming). Validacion de esquema. Almacenamiento en raw layer.</p>
+    </div>
+    <div class="card fragment">
+      <span class="card-num">2</span>
+      <h4>Preparacion</h4>
+      <p>Limpieza, imputacion de nulos, manejo de outliers. Control de calidad con Great Expectations.</p>
+    </div>
+    <div class="card fragment">
+      <span class="card-num">3</span>
+      <h4>Feature Eng</h4>
+      <p>Creacion de variables relevantes. Encodings, escalado, embeddings. Registro en Feature Store.</p>
+    </div>
+    <div class="card fragment">
+      <span class="card-num">4</span>
+      <h4>Entrenamiento</h4>
+      <p>Seleccion del algoritmo. Hyperparameter tuning (Optuna). Cross-validation. Tracking con MLflow.</p>
+    </div>
+    <div class="card fragment">
+      <span class="card-num">5</span>
+      <h4>Evaluacion</h4>
+      <p>Metricas tecnicas y de negocio. Validacion en hold-out set. Comparacion vs modelo en produccion.</p>
+    </div>
+    <div class="card fragment">
+      <span class="card-num">6</span>
+      <h4>Deployment</h4>
+      <p>Empaquetado del modelo. Registro en Model Registry. Serving via REST API o batch inference.</p>
+    </div>
+  </div>
+</section>
+
+<!-- QUIZ 2 -->
+<section data-background-color="#0a0e17">
+  <div class="quiz-container" id="quiz3">
+    <h3>Quiz — Las 6 Etapas</h3>
+    <div class="quiz-question">3. En que etapa del pipeline se utilizaria Great Expectations?</div>
+    <ul class="quiz-options">
+      <li onclick="checkAnswer(this, false)">a) Entrenamiento</li>
+      <li onclick="checkAnswer(this, true)">b) Preparacion de datos (validacion de calidad)</li>
+      <li onclick="checkAnswer(this, false)">c) Feature Engineering</li>
+      <li onclick="checkAnswer(this, false)">d) Deployment</li>
+    </ul>
+    <div class="quiz-feedback correct">Correcto! Great Expectations se usa en la etapa de Preparacion para validar esquema, distribuciones y calidad de los datos antes de usarlos.</div>
+    <div class="quiz-feedback incorrect">Incorrecto. Great Expectations es una herramienta de validacion de calidad de datos, utilizada en la etapa de Preparacion para asegurar datos limpios y consistentes.</div>
+  </div>
+</section>
+
+<section data-background-color="#0a0e17">
+  <div class="quiz-container" id="quiz4">
+    <h3>Quiz — Las 6 Etapas</h3>
+    <div class="quiz-question">4. Que es un Feature Store?</div>
+    <ul class="quiz-options">
+      <li onclick="checkAnswer(this, false)">a) Un almacen de modelos entrenados</li>
+      <li onclick="checkAnswer(this, true)">b) Repositorio centralizado para reutilizar, versionar y compartir features entre modelos</li>
+      <li onclick="checkAnswer(this, false)">c) Un dataset de validacion</li>
+      <li onclick="checkAnswer(this, false)">d) Un algoritmo de machine learning</li>
+    </ul>
+    <div class="quiz-feedback correct">Correcto! Un Feature Store es un repositorio centralizado que permite reutilizar features entre modelos, asegurando consistencia entre training y serving.</div>
+    <div class="quiz-feedback incorrect">Incorrecto. Un Feature Store es un sistema centralizado para gestionar features: reutilizarlas, versionarlas y compartirlas entre multiples modelos de ML.</div>
+  </div>
+</section>
+</section>
+
+<!-- ============ SECCION 3: INGESTA Y PREPARACION ============ -->
+<section>
+<section data-background-color="#0a0e17" class="section-title">
+  <div class="section-number">03</div>
+  <h2>Ingesta y<br>Preparacion</h2>
+  <p style="color: var(--text-muted); font-size: 0.6em;">Fuentes de datos y validacion</p>
+</section>
+
+<section data-background-color="#0a0e17">
+  <h2>Fuentes y Tecnologias</h2>
+  <div class="card-grid cols-2">
+    <div class="card fragment">
+      <h4>Fuentes Tipicas</h4>
+      <ul>
+        <li><strong>SQL:</strong> Bases de datos relacionales (Azure SQL, PostgreSQL)</li>
+        <li><strong>ADLS/S3:</strong> Data lakes para datos no estructurados</li>
+        <li><strong>APIs:</strong> Datos en tiempo real de servicios externos</li>
+        <li><strong>Kafka:</strong> Streaming de eventos de alta velocidad</li>
+        <li><strong>Logs:</strong> Archivos de aplicaciones y servidores</li>
+      </ul>
+    </div>
+    <div class="card fragment">
+      <h4>Formatos y Almacenamiento</h4>
+      <ul>
+        <li><strong>Parquet:</strong> Formato columnar comprimido y eficiente</li>
+        <li><strong>Delta Lake:</strong> Capa ACID sobre data lakes con versionado</li>
+        <li><strong>CSV:</strong> Formato simple para datos tabulares</li>
+        <li><strong>JSON:</strong> Datos semi-estructurados y logs</li>
+        <li><strong>Avro:</strong> Serialization de alta performance</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section data-background-color="#0a0e17">
+  <h2>Control de Calidad y Validacion</h2>
+  <div class="card-grid cols-2">
+    <div class="card fragment">
+      <h4>Data Quality Gates</h4>
+      <ul>
+        <li>Validacion de esquema y tipos</li>
+        <li>Deteccion de valores nulos y duplicados</li>
+        <li>Rango de valores esperados</li>
+        <li>Distribuciones estadisticas</li>
+        <li>Linaje de datos completo</li>
+      </ul>
+    </div>
+    <div class="card fragment">
+      <h4>Delta Lake Time Travel</h4>
+      <ul>
+        <li>Versionado automatico de datos</li>
+        <li>Recuperacion ante cambios accidentales</li>
+        <li>Auditoria de cambios en datos</li>
+        <li>Reproducibilidad garantizada</li>
+        <li>Particionamiento inteligente</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+</section>
+
+<!-- ============ SECCION 4: FEATURE ENGINEERING Y ENTRENAMIENTO ============ -->
+<section>
+<section data-background-color="#0a0e17" class="section-title">
+  <div class="section-number">04</div>
+  <h2>Feature Engineering<br>y Entrenamiento</h2>
+  <p style="color: var(--text-muted); font-size: 0.6em;">Transformaciones y modelos</p>
+</section>
+
+<section data-background-color="#0a0e17">
+  <h2>Feature Engineering</h2>
+  <div class="card-grid cols-2">
+    <div>
+      <h3 style="font-size: 0.48em; margin-bottom: 16px;">Tecnicas Principales</h3>
+      <div class="key-point fragment">
+        <div class="bullet" style="width: 28px; height: 28px; font-size: 0.48em;">1</div>
+        <div class="text"><strong>Conocimiento de dominio:</strong> Features basadas en expertise del negocio</div>
+      </div>
+      <div class="key-point fragment">
+        <div class="bullet" style="width: 28px; height: 28px; font-size: 0.48em;">2</div>
+        <div class="text"><strong>Escalado:</strong> StandardScaler, MinMaxScaler normalizan rangos</div>
+      </div>
+      <div class="key-point fragment">
+        <div class="bullet" style="width: 28px; height: 28px; font-size: 0.48em;">3</div>
+        <div class="text"><strong>Encoding:</strong> One-Hot, Label, Target Encoding para categorias</div>
+      </div>
+      <div class="key-point fragment">
+        <div class="bullet" style="width: 28px; height: 28px; font-size: 0.48em;">4</div>
+        <div class="text"><strong>Lag/Rolling:</strong> Ventanas temporales para series de tiempo</div>
+      </div>
+    </div>
+    <div>
+      <h3 style="font-size: 0.48em; margin-bottom: 16px;">Feature Store & Selection</h3>
+      <div class="card fragment">
+        <h4>Feature Store</h4>
+        <p>Repositorio centralizado para reutilizar features con versionado. Consistencia entre training y serving. Lineaje completo de transformaciones.</p>
+      </div>
+      <div class="card fragment" style="margin-top: 12px;">
+        <h4>SHAP Feature Selection</h4>
+        <p>Explainability tool que identifica features mas importantes. Reduce dimensionalidad sin perder performance.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section data-background-color="#0a0e17">
+  <h2>Entrenamiento y Evaluacion</h2>
+  <div class="two-col">
+    <div>
+      <h3 style="font-size: 0.48em; margin-bottom: 16px;">Lado del Entrenamiento</h3>
+      <div class="key-point fragment">
+        <div class="bullet" style="background: var(--gradient-2); width: 28px; height: 28px; font-size: 0.48em;">!</div>
+        <div class="text"><strong>MLflow Tracking:</strong> Registra parametros, metricas y artefactos de cada run</div>
+      </div>
+      <div class="key-point fragment">
+        <div class="bullet" style="background: var(--gradient-2); width: 28px; height: 28px; font-size: 0.48em;">!</div>
+        <div class="text"><strong>Optuna:</strong> Tuning automatico de hiperparametros</div>
+      </div>
+      <div class="key-point fragment">
+        <div class="bullet" style="background: var(--gradient-2); width: 28px; height: 28px; font-size: 0.48em;">!</div>
+        <div class="text"><strong>Cross-validation:</strong> K-fold para validar generalizacion</div>
+      </div>
+      <div class="key-point fragment">
+        <div class="bullet" style="background: var(--gradient-2); width: 28px; height: 28px; font-size: 0.48em;">!</div>
+        <div class="text"><strong>Early Stopping:</strong> Detiene entrenamiento cuando no mejora</div>
+      </div>
+      <div class="key-point fragment">
+        <div class="bullet" style="background: var(--gradient-2); width: 28px; height: 28px; font-size: 0.48em;">!</div>
+        <div class="text"><strong>Distributed Training:</strong> Spark/GPU para datasets grandes</div>
+      </div>
+    </div>
+    <div>
+      <h3 style="font-size: 0.48em; margin-bottom: 16px;">Lado de la Evaluacion</h3>
+      <div class="key-point fragment">
+        <div class="bullet" style="background: rgba(0,212,170,0.3); width: 28px; height: 28px; font-size: 0.48em; color: var(--primary);">✓</div>
+        <div class="text"><strong>Metricas Tecnicas:</strong> AUC-ROC, Precision-Recall, F1-Score</div>
+      </div>
+      <div class="key-point fragment">
+        <div class="bullet" style="background: rgba(0,212,170,0.3); width: 28px; height: 28px; font-size: 0.48em; color: var(--primary);">✓</div>
+        <div class="text"><strong>Metricas de Negocio:</strong> Revenue, conversion rate, customer lifetime value</div>
+      </div>
+      <div class="key-point fragment">
+        <div class="bullet" style="background: rgba(0,212,170,0.3); width: 28px; height: 28px; font-size: 0.48em; color: var(--primary);">✓</div>
+        <div class="text"><strong>Hold-out Validation:</strong> Datos nunca vistos durante entrenamiento</div>
+      </div>
+      <div class="key-point fragment">
+        <div class="bullet" style="background: rgba(0,212,170,0.3); width: 28px; height: 28px; font-size: 0.48em; color: var(--primary);">✓</div>
+        <div class="text"><strong>Bias/Fairness Tests:</strong> Equidad entre grupos demograficos</div>
+      </div>
+      <div class="key-point fragment">
+        <div class="bullet" style="background: rgba(0,212,170,0.3); width: 28px; height: 28px; font-size: 0.48em; color: var(--primary);">✓</div>
+        <div class="text"><strong>Champion/Challenger:</strong> Compara nuevo vs modelo en produccion</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+</section>
+
+<!-- ============ SECCION 5: CODIGO PARA PRODUCCION ============ -->
+<section>
+<section data-background-color="#0a0e17" class="section-title">
+  <div class="section-number">05</div>
+  <h2>Codigo para<br>Produccion</h2>
+  <p style="color: var(--text-muted); font-size: 0.6em;">Estructura, testing y buenas practicas</p>
+</section>
+
+<section data-background-color="#0a0e17">
+  <h2>Principios de Clean Code</h2>
+  <div class="card-grid cols-2">
+    <div class="card fragment">
+      <h4>Responsabilidad Unica</h4>
+      <p>Cada funcion hace <strong>una sola cosa</strong> bien. Facil de testear, reutilizar y mantener.</p>
+      <span class="tag tag-green">Best Practice</span>
+    </div>
+    <div class="card fragment">
+      <h4>Nombres Descriptivos</h4>
+      <p>Variables y funciones con nombres claros. Evita abbreviaciones confusas. El codigo se documenta a si mismo.</p>
+      <span class="tag tag-green">Best Practice</span>
+    </div>
+    <div class="card fragment">
+      <h4>Sin Magic Numbers</h4>
+      <p>Constantes con nombres significativos. Facilita cambios y comprension del codigo.</p>
+      <span class="tag tag-green">Best Practice</span>
+    </div>
+    <div class="card fragment">
+      <h4>DRY (Don't Repeat Yourself)</h4>
+      <p>Evita duplicacion de codigo. Extrae logica a funciones reutilizables y modulos.</p>
+      <span class="tag tag-green">Best Practice</span>
+    </div>
+  </div>
+</section>
+
+<section data-background-color="#0a0e17">
+  <h2>Modularidad y Configuracion</h2>
+  <div class="card-grid cols-2">
+    <div class="card fragment">
+      <h4>Modulos Python Independientes</h4>
+      <ul>
+        <li><code>data_processing.py</code> — Ingesta y limpieza</li>
+        <li><code>feature_engineering.py</code> — Transformaciones</li>
+        <li><code>model_training.py</code> — Training y tuning</li>
+        <li><code>evaluation.py</code> — Validacion y metricas</li>
+        <li><code>inference.py</code> — Predicciones en serving</li>
+      </ul>
+    </div>
+    <div class="card fragment">
+      <h4>Configuracion Externalizada</h4>
+      <p><strong>YAML o JSON</strong> para hiperparametros, rutas y configuraciones del ambiente. Cambios sin tocar el codigo fuente.</p>
+      <p style="margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,0.1);">
+      <code style="font-size: 0.6em;">model_config.yaml</code><br>
+      <code style="font-size: 0.48em;">learning_rate: 0.001</code><br>
+      <code style="font-size: 0.48em;">batch_size: 32</code><br>
+      <code style="font-size: 0.48em;">data_path: /data/raw</code>
+      </p>
+    </div>
+  </div>
+</section>
+
+<section data-background-color="#0a0e17">
+  <h2>Logging, Errores y Documentacion</h2>
+  <div class="card-grid cols-2">
+    <div class="card fragment">
+      <h4>Logging Estructurado</h4>
+      <ul>
+        <li>Timestamps en cada evento</li>
+        <li>Niveles: DEBUG, INFO, WARNING, ERROR</li>
+        <li>Contexto: usuario, request ID, paso del pipeline</li>
+        <li>Outputs a archivos y sistemas centralizados</li>
+        <li>Facilita debugging y auditoria</li>
+      </ul>
+    </div>
+    <div class="card fragment">
+      <h4>Type Hints + Docstrings</h4>
+      <p><strong>Type hints:</strong> Anotaciones de tipos en funciones. Previene errores y mejora IDEs.</p>
+      <p style="margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,0.1);">
+      <code style="font-size: 0.48em;">def process_data(df: pd.DataFrame) -> np.ndarray:</code><br>
+      <code style="font-size: 0.48em;">    """Procesa datos y retorna array normalizado"""</code>
+      </p>
+    </div>
+    <div class="card fragment">
+      <h4>Manejo de Errores</h4>
+      <ul>
+        <li>Validaciones explicitas de inputs</li>
+        <li>Excepciones tipadas y descriptivas</li>
+        <li>Fallbacks controlados</li>
+        <li>No silenciar errores</li>
+      </ul>
+    </div>
+    <div class="card fragment">
+      <h4>README y Documentacion</h4>
+      <ul>
+        <li>Instrucciones de setup y dependencias</li>
+        <li>Como correr el pipeline</li>
+        <li>Estructura de directorios</li>
+        <li>Ejemplos de uso</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- QUIZ 3 -->
+<section data-background-color="#0a0e17">
+  <div class="quiz-container" id="quiz5">
+    <h3>Quiz — Codigo para Produccion</h3>
+    <div class="quiz-question">5. Por que se recomienda externalizar la configuracion en archivos YAML?</div>
+    <ul class="quiz-options">
+      <li onclick="checkAnswer(this, true)">a) Para cambiar hiperparametros y rutas sin modificar el codigo fuente</li>
+      <li onclick="checkAnswer(this, false)">b) Para hacer el codigo mas lento</li>
+      <li onclick="checkAnswer(this, false)">c) Para evitar usar Python</li>
+      <li onclick="checkAnswer(this, false)">d) No hay razon especifica</li>
+    </ul>
+    <div class="quiz-feedback correct">Correcto! Externalizar configuracion permite cambiar parametros, paths y settings sin recompilar ni desplegar codigo nuevamente.</div>
+    <div class="quiz-feedback incorrect">Incorrecto. La configuracion externalizada permite adaptar el pipeline a diferentes entornos (dev, staging, prod) sin tocar el codigo.</div>
+  </div>
+</section>
+
+<section data-background-color="#0a0e17">
+  <div class="quiz-container" id="quiz6">
+    <h3>Quiz — Codigo para Produccion</h3>
+    <div class="quiz-question">6. Que porcentaje minimo de cobertura de tests se recomienda en funciones criticas?</div>
+    <ul class="quiz-options">
+      <li onclick="checkAnswer(this, false)">a) 10%</li>
+      <li onclick="checkAnswer(this, false)">b) 50%</li>
+      <li onclick="checkAnswer(this, true)">c) >80%</li>
+      <li onclick="checkAnswer(this, false)">d) No es importante</li>
+    </ul>
+    <div class="quiz-feedback correct">Correcto! >80% de cobertura en funciones criticas asegura que la mayoria de escenarios estan siendo testeados.</div>
+    <div class="quiz-feedback incorrect">Incorrecto. La recomendacion es >80% de cobertura en funciones criticas de produccion para detectar bugs temprano.</div>
+  </div>
+</section>
+</section>
+
+<!-- ============ SECCION 6: TESTING ============ -->
+<section>
+<section data-background-color="#0a0e17" class="section-title">
+  <div class="section-number">06</div>
+  <h2>Testing<br>Estrategias</h2>
+  <p style="color: var(--text-muted); font-size: 0.6em;">Unit, Integration, Data Tests</p>
+</section>
+
+<section data-background-color="#0a0e17">
+  <h2>Unit Tests con pytest</h2>
+  <div class="card-grid cols-2">
+    <div>
+      <h3 style="font-size: 0.48em; margin-bottom: 16px;">Que Testear</h3>
+      <div class="key-point fragment">
+        <div class="bullet" style="width: 28px; height: 28px; font-size: 0.48em;">1</div>
+        <div class="text"><strong>Funciones de transformacion:</strong> Verifican output esperado para inputs dados</div>
+      </div>
+      <div class="key-point fragment">
+        <div class="bullet" style="width: 28px; height: 28px; font-size: 0.48em;">2</div>
+        <div class="text"><strong>Features:</strong> Rango/tipos esperados, no hay NaN inesperados</div>
+      </div>
+      <div class="key-point fragment">
+        <div class="bullet" style="width: 28px; height: 28px; font-size: 0.48em;">3</div>
+        <div class="text"><strong>Casos borde:</strong> Empty dataframes, None, valores negativos</div>
+      </div>
+      <div class="key-point fragment">
+        <div class="bullet" style="width: 28px; height: 28px; font-size: 0.48em;">4</div>
+        <div class="text"><strong>Mocking:</strong> Aislamos dependencias externas (APIs, DBs)</div>
+      </div>
+    </div>
+    <div>
+      <h3 style="font-size: 0.48em; margin-bottom: 16px;">Estructura de Test</h3>
+      <div class="card fragment">
+        <p><code style="font-size: 0.48em;">def test_feature_scaling():</code><br>
+        <code style="font-size: 0.48em;">    input_data = [1, 10, 100]</code><br>
+        <code style="font-size: 0.48em;">    result = scale_data(input_data)</code><br>
+        <code style="font-size: 0.48em;">    assert result.min() >= 0</code><br>
+        <code style="font-size: 0.48em;">    assert result.max() <= 1</code><br>
+        <code style="font-size: 0.48em;">    assert len(result) == 3</code>
+        </p>
+      </div>
+      <div class="card fragment" style="margin-top: 12px;">
+        <h4>Cobertura</h4>
+        <p><code style="font-size: 0.48em;">pytest --cov=src/ --cov-report=html</code></p>
+        <p style="margin-top: 8px; font-size: 0.48em;">Genera reporte HTML de cobertura. Meta: >80% en funciones criticas.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section data-background-color="#0a0e17">
+  <h2>Integration y Data Tests</h2>
+  <div class="card-grid cols-2">
+    <div class="card fragment">
+      <h4>Great Expectations</h4>
+      <ul>
+        <li>Define expectativas sobre datos</li>
+        <li>Validacion de esquema, tipos, rango</li>
+        <li>Deteccion de data drift automatica</li>
+        <li>Reportes interactivos</li>
+        <li>Integrable en pipelines</li>
+      </ul>
+    </div>
+    <div class="card fragment">
+      <h4>pytest Fixtures</h4>
+      <ul>
+        <li>Setup/teardown reutilizable para tests</li>
+        <li>Mock de datos y dependencias</li>
+        <li>Tests de transformaciones end-to-end</li>
+        <li>Aislamiento entre tests</li>
+      </ul>
+    </div>
+    <div class="card fragment">
+      <h4>Tests de Forma</h4>
+      <ul>
+        <li>Shape del output: (n_rows, n_features) correcto</li>
+        <li>Tipos de datos correctos en cada columna</li>
+        <li>No valores NaN inesperados</li>
+        <li>Ranges de valores validados</li>
+      </ul>
+    </div>
+    <div class="card fragment">
+      <h4>Smoke Tests & Performance</h4>
+      <ul>
+        <li>Smoke tests: pipeline corre sin errores</li>
+        <li>Performance tests: latencia bajo SLA</li>
+        <li>Memory profiling: no memory leaks</li>
+        <li>Escalabilidad: funciona con datos grandes</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+</section>
+
+<!-- ============ RESUMEN ============ -->
+<section data-background-color="#0a0e17">
+  <h2 style="text-align: center;">Resumen — Sesion 2</h2>
+  <div class="key-point fragment">
+    <div class="bullet">1</div>
+    <div class="text">Un <strong>ML Pipeline es la base de la reproducibilidad:</strong> automatiza cada etapa y asegura resultados consistentes en cualquier entorno.</div>
+  </div>
+  <div class="key-point fragment">
+    <div class="bullet">2</div>
+    <div class="text">Las <strong>6 etapas</strong> (Ingesta → Preparacion → Features → Entrenamiento → Evaluacion → Deployment) forman el flujo completo de ML.</div>
+  </div>
+  <div class="key-point fragment">
+    <div class="bullet">3</div>
+    <div class="text"><strong>Feature Engineering es critico:</strong> buenas features valen mas que algoritmos complejos; un Feature Store centraliza el conocimiento.</div>
+  </div>
+  <div class="key-point fragment">
+    <div class="bullet">4</div>
+    <div class="text"><strong>Codigo para produccion</strong> requiere Clean Code, modularidad, configuracion externalizada, logging, type hints y documentacion clara.</div>
+  </div>
+  <div class="key-point fragment">
+    <div class="bullet">5</div>
+    <div class="text"><strong>Testing (Unit + Integration + Data)</strong> con >80% cobertura evita bugs en produccion y garantiza calidad del modelo.</div>
+  </div>
+  <div class="highlight-box fragment" style="text-align: center; margin-top: 10px;">
+    <strong>Proxima sesion:</strong> Monitoreo, Drift Detection y Reentrenamiento
+  </div>
+</section>
+
+</div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/4.6.1/reveal.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/4.6.1/plugin/highlight/highlight.min.js"></script>
+<script>
+Reveal.initialize({
+  hash: true,
+  slideNumber: 'c/t',
+  width: 1280,
+  height: 720,
+  margin: 0.04,
+  transition: 'slide',
+  transitionSpeed: 'default',
+  backgroundTransition: 'fade',
+  plugins: [RevealHighlight],
+  keyboard: true,
+  overview: true,
+  center: false,
+});
+
+function checkAnswer(el, isCorrect) {
+  const container = el.closest('.quiz-container');
+  const options = container.querySelectorAll('.quiz-options li');
+  const feedbacks = container.querySelectorAll('.quiz-feedback');
+
+  // Prevent re-answering
+  if (container.dataset.answered === 'true') return;
+  container.dataset.answered = 'true';
+
+  options.forEach(opt => {
+    opt.style.pointerEvents = 'none';
+    opt.style.opacity = '0.5';
+  });
+
+  if (isCorrect) {
+    el.className = 'correct';
+    el.style.opacity = '1';
+    feedbacks.forEach(f => {
+      if (f.classList.contains('correct')) f.classList.add('show');
+    });
+  } else {
+    el.className = 'incorrect';
+    el.style.opacity = '1';
+    // Highlight the correct answer
+    options.forEach(opt => {
+      if (opt.getAttribute('onclick').includes('true')) {
+        opt.className = 'correct';
+        opt.style.opacity = '1';
+      }
+    });
+    feedbacks.forEach(f => {
+      if (f.classList.contains('incorrect')) f.classList.add('show');
+    });
+  }
+}
+</script>
+</body>
+</html>
